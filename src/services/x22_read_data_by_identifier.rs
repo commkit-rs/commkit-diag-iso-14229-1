@@ -22,11 +22,33 @@ const DID_LEN: usize = 2;
 #[allow(non_camel_case_types)]
 pub struct x22_ReadDataByIdentifier;
 
+impl x22_ReadDataByIdentifier {
+    /// Validate every echoed DID and record boundary using the application's schema.
+    pub fn matches_response_with(
+        request: &x22_ReadDataByIdentifierRequest<'_>,
+        response: &x22_ReadDataByIdentifierResponse<'_>,
+        len_of: impl Fn(u16) -> Option<usize>,
+    ) -> bool {
+        let mut records = response.records(len_of);
+        for did in request.dids() {
+            if !matches!(records.next(), Some(Ok((echo, _))) if echo == did) {
+                return false;
+            }
+        }
+        records.next().is_none()
+    }
+}
+
 impl UdsService for x22_ReadDataByIdentifier {
     const SID: u8 = 0x22;
 
     type Request<'a> = x22_ReadDataByIdentifierRequest<'a>;
     type Response<'a> = x22_ReadDataByIdentifierResponse<'a>;
+
+    fn matches_response(request: &Self::Request<'_>, response: &Self::Response<'_>) -> bool {
+        // Subsequent records need the application's DID-length schema to locate them.
+        request.dids().next() == Some(response.single().0)
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -59,7 +81,9 @@ impl<'a> x22_ReadDataByIdentifierRequest<'a> {
     }
 
     pub fn dids(&self) -> impl Iterator<Item = u16> + 'a {
-        self.data.chunks_exact(DID_LEN).map(|chunk| u16::from_be_bytes([chunk[0], chunk[1]]))
+        self.data
+            .chunks_exact(DID_LEN)
+            .map(|chunk| u16::from_be_bytes([chunk[0], chunk[1]]))
     }
 
     pub const fn did_count(&self) -> usize {
@@ -119,11 +143,20 @@ impl<'a> x22_ReadDataByIdentifierResponse<'a> {
     }
 
     pub fn single(&self) -> (u16, &'a [u8]) {
-        (u16::from_be_bytes([self.data[0], self.data[1]]), &self.data[DID_LEN..])
+        (
+            u16::from_be_bytes([self.data[0], self.data[1]]),
+            &self.data[DID_LEN..],
+        )
     }
 
-    pub fn records<F: Fn(u16) -> Option<usize>>(&self, len_of: F) -> x22_ReadDataByIdentifierRecords<'a, F> {
-        x22_ReadDataByIdentifierRecords { remaining: self.data, len_of }
+    pub fn records<F: Fn(u16) -> Option<usize>>(
+        &self,
+        len_of: F,
+    ) -> x22_ReadDataByIdentifierRecords<'a, F> {
+        x22_ReadDataByIdentifierRecords {
+            remaining: self.data,
+            len_of,
+        }
     }
 
     pub const fn as_bytes(&self) -> &'a [u8] {

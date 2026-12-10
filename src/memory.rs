@@ -35,7 +35,10 @@ impl AddressAndLengthFormatIdentifier {
     pub const fn is_valid(self) -> bool {
         let address_len = self.memory_address_len();
         let size_len = self.memory_size_len();
-        address_len != 0 && address_len <= MAX_FIELD_LEN && size_len != 0 && size_len <= MAX_FIELD_LEN
+        address_len != 0
+            && address_len <= MAX_FIELD_LEN
+            && size_len != 0
+            && size_len <= MAX_FIELD_LEN
     }
 
     pub const fn fields_len(self) -> usize {
@@ -55,7 +58,10 @@ impl MemoryAddressAndSize {
 
     pub const fn new(memory_address: u64, memory_size: u64) -> Self {
         Self {
-            address_and_length_format_identifier: AddressAndLengthFormatIdentifier::minimal(memory_address, memory_size),
+            address_and_length_format_identifier: AddressAndLengthFormatIdentifier::minimal(
+                memory_address,
+                memory_size,
+            ),
             memory_address,
             memory_size,
         }
@@ -73,8 +79,16 @@ impl MemoryAddressAndSize {
         if data.len() < len {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        let (memory_address, memory_size) = decode_fields(format, &data[AddressAndLengthFormatIdentifier::LEN..len]);
-        Ok((Self { address_and_length_format_identifier: format, memory_address, memory_size }, len))
+        let (memory_address, memory_size) =
+            decode_fields(format, &data[AddressAndLengthFormatIdentifier::LEN..len]);
+        Ok((
+            Self {
+                address_and_length_format_identifier: format,
+                memory_address,
+                memory_size,
+            },
+            len,
+        ))
     }
 
     pub fn encode(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
@@ -87,12 +101,18 @@ impl MemoryAddressAndSize {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
         }
         buf[0] = format.raw();
-        encode_fields(format, self.memory_address, self.memory_size, &mut buf[AddressAndLengthFormatIdentifier::LEN..len])?;
+        encode_fields(
+            format,
+            self.memory_address,
+            self.memory_size,
+            &mut buf[AddressAndLengthFormatIdentifier::LEN..len],
+        )?;
         Ok(len)
     }
 
     pub const fn encoded_len(&self) -> usize {
-        AddressAndLengthFormatIdentifier::LEN + self.address_and_length_format_identifier.fields_len()
+        AddressAndLengthFormatIdentifier::LEN
+            + self.address_and_length_format_identifier.fields_len()
     }
 }
 
@@ -107,7 +127,9 @@ pub(crate) fn encode_fields(
     memory_size: u64,
     out: &mut [u8],
 ) -> Result<(), UdsNrc> {
-    if min_bytes(memory_address) > format.memory_address_len() || min_bytes(memory_size) > format.memory_size_len() {
+    if min_bytes(memory_address) > format.memory_address_len()
+        || min_bytes(memory_size) > format.memory_size_len()
+    {
         return Err(UdsNrc::REQUEST_OUT_OF_RANGE);
     }
     let (address, size) = out.split_at_mut(format.memory_address_len() as usize);
@@ -207,19 +229,26 @@ impl MaxNumberOfBlockLength {
     }
 
     pub fn decode(data: &[u8]) -> Result<Self, UdsNrc> {
-        let (&raw, value) = data.split_first().ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        let (&raw, value) = data
+            .split_first()
+            .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
         let length_format_identifier = LengthFormatIdentifier::new(raw);
         if !length_format_identifier.is_valid()
             || value.len() != length_format_identifier.max_number_of_block_length_len() as usize
         {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { length_format_identifier, max_number_of_block_length: read_be(value) })
+        Ok(Self {
+            length_format_identifier,
+            max_number_of_block_length: read_be(value),
+        })
     }
 
     pub fn encode(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let format = self.length_format_identifier;
-        if !format.is_valid() || min_bytes(self.max_number_of_block_length) > format.max_number_of_block_length_len() {
+        if !format.is_valid()
+            || min_bytes(self.max_number_of_block_length) > format.max_number_of_block_length_len()
+        {
             return Err(UdsNrc::REQUEST_OUT_OF_RANGE);
         }
         let len = self.encoded_len();
@@ -227,12 +256,18 @@ impl MaxNumberOfBlockLength {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
         }
         buf[0] = LengthFormatIdentifier::from_len(format.max_number_of_block_length_len()).raw();
-        write_be(self.max_number_of_block_length, &mut buf[LengthFormatIdentifier::LEN..len]);
+        write_be(
+            self.max_number_of_block_length,
+            &mut buf[LengthFormatIdentifier::LEN..len],
+        );
         Ok(len)
     }
 
     pub const fn encoded_len(&self) -> usize {
-        LengthFormatIdentifier::LEN + self.length_format_identifier.max_number_of_block_length_len() as usize
+        LengthFormatIdentifier::LEN
+            + self
+                .length_format_identifier
+                .max_number_of_block_length_len() as usize
     }
 
     pub const fn max_transfer_data_record_len(&self) -> u64 {

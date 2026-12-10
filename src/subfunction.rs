@@ -9,7 +9,11 @@ impl UdsSubfunction {
     }
 
     pub const fn from_parts(value: u8, suppress_positive_response: bool) -> Self {
-        let suppress_bit = if suppress_positive_response { 0x80 } else { 0x00 };
+        let suppress_bit = if suppress_positive_response {
+            0x80
+        } else {
+            0x00
+        };
         Self((value & 0x7F) | suppress_bit)
     }
 

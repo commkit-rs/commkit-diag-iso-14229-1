@@ -120,6 +120,9 @@ impl UdsService for x24_ReadScalingDataByIdentifier {
 
     type Request<'a> = x24_ReadScalingDataByIdentifierRequest;
     type Response<'a> = x24_ReadScalingDataByIdentifierResponse<'a>;
+    fn matches_response(request: &Self::Request<'_>, response: &Self::Response<'_>) -> bool {
+        request.data_identifier == response.data_identifier
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -139,7 +142,9 @@ impl<'a> TryFrom<&'a [u8]> for x24_ReadScalingDataByIdentifierRequest {
         if data.len() != Self::LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { data_identifier: u16::from_be_bytes([data[0], data[1]]) })
+        Ok(Self {
+            data_identifier: u16::from_be_bytes([data[0], data[1]]),
+        })
     }
 }
 
@@ -176,7 +181,9 @@ impl<'a> x24_ReadScalingDataByIdentifierResponse<'a> {
     }
 
     pub const fn entries(&self) -> x24_ScalingEntries<'a> {
-        x24_ScalingEntries { remaining: self.scaling_record }
+        x24_ScalingEntries {
+            remaining: self.scaling_record,
+        }
     }
 
     pub fn data_record_len(&self) -> Result<usize, UdsNrc> {
@@ -197,7 +204,10 @@ impl<'a> TryFrom<&'a [u8]> for x24_ReadScalingDataByIdentifierResponse<'a> {
         if data.len() < Self::MIN_LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { data_identifier: u16::from_be_bytes([data[0], data[1]]), scaling_record: &data[DID_LEN..] })
+        Ok(Self {
+            data_identifier: u16::from_be_bytes([data[0], data[1]]),
+            scaling_record: &data[DID_LEN..],
+        })
     }
 }
 
@@ -238,7 +248,10 @@ impl<'a> Iterator for x24_ScalingEntries<'a> {
         }
         let (scaling_byte_extension, rest) = rest.split_at(extension_len);
         self.remaining = rest;
-        Some(Ok(ScalingEntry { scaling_byte, scaling_byte_extension }))
+        Some(Ok(ScalingEntry {
+            scaling_byte,
+            scaling_byte_extension,
+        }))
     }
 }
 
@@ -257,7 +270,11 @@ impl<'b> x24_ScalingRecordWriter<'b> {
         Ok(Self { buf, len: DID_LEN })
     }
 
-    pub fn push(&mut self, scaling_byte: ScalingByte, scaling_byte_extension: &[u8]) -> Result<(), UdsNrc> {
+    pub fn push(
+        &mut self,
+        scaling_byte: ScalingByte,
+        scaling_byte_extension: &[u8],
+    ) -> Result<(), UdsNrc> {
         if scaling_byte_extension.len() != scaling_byte.extension_len() {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }

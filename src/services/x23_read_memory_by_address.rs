@@ -25,6 +25,9 @@ impl UdsService for x23_ReadMemoryByAddress {
 
     type Request<'a> = x23_ReadMemoryByAddressRequest;
     type Response<'a> = x23_ReadMemoryByAddressResponse<'a>;
+    fn matches_response(request: &Self::Request<'_>, response: &Self::Response<'_>) -> bool {
+        request.memory.memory_size == response.data_record.len() as u64
+    }
 }
 
 #[allow(non_camel_case_types)]

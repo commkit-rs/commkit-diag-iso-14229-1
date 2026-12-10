@@ -12,3 +12,7 @@ keywords = ["uds", "iso14229", "automotive", "diagnostics", "embedded"]
 
 [dependencies]
 commkit = { path = "../commkit", version = "0.1.0" }
+commkit-diagnostics = { path = "../commkit-diagnostics", version = "0.1.0" }
+
+[dev-dependencies]
+commkit-iso-15765-2 = { path = "../commkit-iso-15765-2" }

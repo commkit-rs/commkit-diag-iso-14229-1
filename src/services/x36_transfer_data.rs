@@ -34,6 +34,9 @@ impl UdsService for x36_TransferData {
 
     type Request<'a> = x36_TransferDataRequest<'a>;
     type Response<'a> = x36_TransferDataResponse<'a>;
+    fn matches_response(request: &Self::Request<'_>, response: &Self::Response<'_>) -> bool {
+        request.block_sequence_counter == response.block_sequence_counter
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -55,9 +58,13 @@ impl<'a> TryFrom<&'a [u8]> for x36_TransferDataRequest<'a> {
     type Error = UdsNrc;
 
     fn try_from(data: &'a [u8]) -> Result<Self, UdsNrc> {
-        let (&block_sequence_counter, transfer_request_parameter_record) =
-            data.split_first().ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
-        Ok(Self { block_sequence_counter, transfer_request_parameter_record })
+        let (&block_sequence_counter, transfer_request_parameter_record) = data
+            .split_first()
+            .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        Ok(Self {
+            block_sequence_counter,
+            transfer_request_parameter_record,
+        })
     }
 }
 
@@ -100,9 +107,13 @@ impl<'a> TryFrom<&'a [u8]> for x36_TransferDataResponse<'a> {
     type Error = UdsNrc;
 
     fn try_from(data: &'a [u8]) -> Result<Self, UdsNrc> {
-        let (&block_sequence_counter, transfer_response_parameter_record) =
-            data.split_first().ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
-        Ok(Self { block_sequence_counter, transfer_response_parameter_record })
+        let (&block_sequence_counter, transfer_response_parameter_record) = data
+            .split_first()
+            .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        Ok(Self {
+            block_sequence_counter,
+            transfer_response_parameter_record,
+        })
     }
 }
 

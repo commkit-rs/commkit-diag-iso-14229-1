@@ -59,7 +59,8 @@ impl ControlType {
     pub const fn requires_node_identification_number(self) -> bool {
         matches!(
             self,
-            Self::EnableRxAndDisableTxWithEnhancedAddressInformation | Self::EnableRxAndTxWithEnhancedAddressInformation
+            Self::EnableRxAndDisableTxWithEnhancedAddressInformation
+                | Self::EnableRxAndTxWithEnhancedAddressInformation
         )
     }
 }
@@ -148,6 +149,9 @@ impl UdsService for x28_CommunicationControl {
 
     type Request<'a> = x28_CommunicationControlRequest;
     type Response<'a> = x28_CommunicationControlResponse;
+    fn matches_response(request: &Self::Request<'_>, response: &Self::Response<'_>) -> bool {
+        request.subfunction.parameter_value() == response.subfunction.parameter_value()
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -163,7 +167,11 @@ impl x28_CommunicationControlRequest {
     pub const MAX_LEN: usize = Self::MIN_LEN + 2;
 
     pub const fn encoded_len(&self) -> usize {
-        if self.node_identification_number.is_some() { Self::MAX_LEN } else { Self::MIN_LEN }
+        if self.node_identification_number.is_some() {
+            Self::MAX_LEN
+        } else {
+            Self::MIN_LEN
+        }
     }
 
     pub const fn control_type(&self) -> Option<ControlType> {
@@ -232,7 +240,9 @@ impl<'a> TryFrom<&'a [u8]> for x28_CommunicationControlResponse {
         if data.len() != Self::LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { subfunction: UdsSubfunction::new(data[0]) })
+        Ok(Self {
+            subfunction: UdsSubfunction::new(data[0]),
+        })
     }
 }
 

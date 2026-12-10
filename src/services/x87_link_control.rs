@@ -104,6 +104,9 @@ impl UdsService for x87_LinkControl {
 
     type Request<'a> = x87_LinkControlRequest<'a>;
     type Response<'a> = x87_LinkControlResponse;
+    fn matches_response(request: &Self::Request<'_>, response: &Self::Response<'_>) -> bool {
+        request.subfunction.parameter_value() == response.subfunction.parameter_value()
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -136,9 +139,10 @@ impl<'a> x87_LinkControlRequest<'a> {
 
     pub const fn link_record(&self) -> Option<u32> {
         match (self.link_control_type(), self.data) {
-            (Some(LinkControlType::VerifyModeTransitionWithSpecificParameter), [high, middle, low]) => {
-                Some(u32::from_be_bytes([0, *high, *middle, *low]))
-            }
+            (
+                Some(LinkControlType::VerifyModeTransitionWithSpecificParameter),
+                [high, middle, low],
+            ) => Some(u32::from_be_bytes([0, *high, *middle, *low])),
             _ => None,
         }
     }
@@ -156,7 +160,10 @@ impl<'a> TryFrom<&'a [u8]> for x87_LinkControlRequest<'a> {
         if data.len() < Self::MIN_LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { subfunction: UdsSubfunction::new(data[0]), data: &data[1..] })
+        Ok(Self {
+            subfunction: UdsSubfunction::new(data[0]),
+            data: &data[1..],
+        })
     }
 }
 
@@ -201,7 +208,9 @@ impl<'a> TryFrom<&'a [u8]> for x87_LinkControlResponse {
         if data.len() != Self::LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { subfunction: UdsSubfunction::new(data[0]) })
+        Ok(Self {
+            subfunction: UdsSubfunction::new(data[0]),
+        })
     }
 }
 

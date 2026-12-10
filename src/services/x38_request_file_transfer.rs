@@ -64,8 +64,16 @@ impl FileSizes {
     pub const fn new(file_size_uncompressed: u64, file_size_compressed: u64) -> Self {
         let uncompressed_len = memory::min_bytes(file_size_uncompressed);
         let compressed_len = memory::min_bytes(file_size_compressed);
-        let parameter_length = if uncompressed_len > compressed_len { uncompressed_len } else { compressed_len };
-        Self { parameter_length, file_size_uncompressed, file_size_compressed }
+        let parameter_length = if uncompressed_len > compressed_len {
+            uncompressed_len
+        } else {
+            compressed_len
+        };
+        Self {
+            parameter_length,
+            file_size_uncompressed,
+            file_size_compressed,
+        }
     }
 
     pub const fn uncompressed(file_size: u64) -> Self {
@@ -76,7 +84,11 @@ impl FileSizes {
         2 * self.parameter_length as usize
     }
 
-    fn decode(parameter_length: usize, data: &[u8], invalid_length: UdsNrc) -> Result<Self, UdsNrc> {
+    fn decode(
+        parameter_length: usize,
+        data: &[u8],
+        invalid_length: UdsNrc,
+    ) -> Result<Self, UdsNrc> {
         if parameter_length == 0 || parameter_length > MAX_FIELD_LEN as usize {
             return Err(invalid_length);
         }
@@ -115,7 +127,10 @@ pub struct FileTransferBlockLength {
 
 impl FileTransferBlockLength {
     pub const fn new(max_number_of_block_length: u64) -> Self {
-        Self { length_format_identifier: memory::min_bytes(max_number_of_block_length), max_number_of_block_length }
+        Self {
+            length_format_identifier: memory::min_bytes(max_number_of_block_length),
+            max_number_of_block_length,
+        }
     }
 
     pub const fn max_transfer_data_record_len(&self) -> u64 {
@@ -127,33 +142,54 @@ impl FileTransferBlockLength {
     }
 
     fn decode(data: &[u8]) -> Result<(Self, &[u8]), UdsNrc> {
-        let (&length_format_identifier, rest) =
-            data.split_first().ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        let (&length_format_identifier, rest) = data
+            .split_first()
+            .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
         let len = length_format_identifier as usize;
         if len == 0 || len > MAX_FIELD_LEN as usize || rest.len() < len {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
         let (value, rest) = rest.split_at(len);
-        Ok((Self { length_format_identifier, max_number_of_block_length: memory::read_be(value) }, rest))
+        Ok((
+            Self {
+                length_format_identifier,
+                max_number_of_block_length: memory::read_be(value),
+            },
+            rest,
+        ))
     }
 
     fn encode(&self, out: &mut [u8]) -> Result<(), UdsNrc> {
         let len = self.length_format_identifier;
-        if len == 0 || len > MAX_FIELD_LEN || memory::min_bytes(self.max_number_of_block_length) > len {
+        if len == 0
+            || len > MAX_FIELD_LEN
+            || memory::min_bytes(self.max_number_of_block_length) > len
+        {
             return Err(UdsNrc::REQUEST_OUT_OF_RANGE);
         }
         out[0] = len;
-        memory::write_be(self.max_number_of_block_length, &mut out[1..self.encoded_len()]);
+        memory::write_be(
+            self.max_number_of_block_length,
+            &mut out[1..self.encoded_len()],
+        );
         Ok(())
     }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FileOperation {
-    AddFile { data_format_identifier: DataFormatIdentifier, file_sizes: FileSizes },
+    AddFile {
+        data_format_identifier: DataFormatIdentifier,
+        file_sizes: FileSizes,
+    },
     DeleteFile,
-    ReplaceFile { data_format_identifier: DataFormatIdentifier, file_sizes: FileSizes },
-    ReadFile { data_format_identifier: DataFormatIdentifier },
+    ReplaceFile {
+        data_format_identifier: DataFormatIdentifier,
+        file_sizes: FileSizes,
+    },
+    ReadFile {
+        data_format_identifier: DataFormatIdentifier,
+    },
     ReadDir,
 }
 
@@ -187,6 +223,39 @@ impl UdsService for x38_RequestFileTransfer {
 
     type Request<'a> = x38_RequestFileTransferRequest<'a>;
     type Response<'a> = x38_RequestFileTransferResponse;
+    fn matches_response(request: &Self::Request<'_>, response: &Self::Response<'_>) -> bool {
+        if request.mode_of_operation() != response.mode_of_operation() {
+            return false;
+        }
+        match (request.operation, response) {
+            (
+                FileOperation::AddFile {
+                    data_format_identifier,
+                    ..
+                }
+                | FileOperation::ReplaceFile {
+                    data_format_identifier,
+                    ..
+                }
+                | FileOperation::ReadFile {
+                    data_format_identifier,
+                },
+                x38_RequestFileTransferResponse::AddFile {
+                    data_format_identifier: echo,
+                    ..
+                }
+                | x38_RequestFileTransferResponse::ReplaceFile {
+                    data_format_identifier: echo,
+                    ..
+                }
+                | x38_RequestFileTransferResponse::ReadFile {
+                    data_format_identifier: echo,
+                    ..
+                },
+            ) => data_format_identifier == *echo,
+            _ => true,
+        }
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -215,7 +284,8 @@ impl<'a> TryFrom<&'a [u8]> for x38_RequestFileTransferRequest<'a> {
         if data.len() < Self::MIN_LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        let mode_of_operation = ModeOfOperation::from_u8(data[0]).ok_or(UdsNrc::REQUEST_OUT_OF_RANGE)?;
+        let mode_of_operation =
+            ModeOfOperation::from_u8(data[0]).ok_or(UdsNrc::REQUEST_OUT_OF_RANGE)?;
         let path_len = u16::from_be_bytes([data[1], data[2]]) as usize;
         if path_len == 0 {
             return Err(UdsNrc::REQUEST_OUT_OF_RANGE);
@@ -234,17 +304,27 @@ impl<'a> TryFrom<&'a [u8]> for x38_RequestFileTransferRequest<'a> {
                     return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
                 };
                 let data_format_identifier = DataFormatIdentifier::new(*data_format_identifier);
-                let file_sizes = FileSizes::decode(*parameter_length as usize, sizes, UdsNrc::REQUEST_OUT_OF_RANGE)?;
+                let file_sizes = FileSizes::decode(
+                    *parameter_length as usize,
+                    sizes,
+                    UdsNrc::REQUEST_OUT_OF_RANGE,
+                )?;
                 if mode_of_operation == ModeOfOperation::AddFile {
-                    FileOperation::AddFile { data_format_identifier, file_sizes }
+                    FileOperation::AddFile {
+                        data_format_identifier,
+                        file_sizes,
+                    }
                 } else {
-                    FileOperation::ReplaceFile { data_format_identifier, file_sizes }
+                    FileOperation::ReplaceFile {
+                        data_format_identifier,
+                        file_sizes,
+                    }
                 }
             }
             ModeOfOperation::ReadFile => match rest {
-                [data_format_identifier] => {
-                    FileOperation::ReadFile { data_format_identifier: DataFormatIdentifier::new(*data_format_identifier) }
-                }
+                [data_format_identifier] => FileOperation::ReadFile {
+                    data_format_identifier: DataFormatIdentifier::new(*data_format_identifier),
+                },
                 _ => return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT),
             },
             ModeOfOperation::DeleteFile | ModeOfOperation::ReadDir => {
@@ -259,7 +339,10 @@ impl<'a> TryFrom<&'a [u8]> for x38_RequestFileTransferRequest<'a> {
             }
         };
 
-        Ok(Self { file_path_and_name, operation })
+        Ok(Self {
+            file_path_and_name,
+            operation,
+        })
     }
 }
 
@@ -267,7 +350,8 @@ impl TryTo for x38_RequestFileTransferRequest<'_> {
     type Error = UdsNrc;
 
     fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
-        let path_len = u16::try_from(self.file_path_and_name.len()).map_err(|_| UdsNrc::REQUEST_OUT_OF_RANGE)?;
+        let path_len = u16::try_from(self.file_path_and_name.len())
+            .map_err(|_| UdsNrc::REQUEST_OUT_OF_RANGE)?;
         if path_len == 0 {
             return Err(UdsNrc::REQUEST_OUT_OF_RANGE);
         }
@@ -278,17 +362,26 @@ impl TryTo for x38_RequestFileTransferRequest<'_> {
         buf[0] = self.mode_of_operation().as_u8();
         buf[1..1 + PATH_LEN_LEN].copy_from_slice(&path_len.to_be_bytes());
         let mut offset = 1 + PATH_LEN_LEN;
-        buf[offset..offset + self.file_path_and_name.len()].copy_from_slice(self.file_path_and_name);
+        buf[offset..offset + self.file_path_and_name.len()]
+            .copy_from_slice(self.file_path_and_name);
         offset += self.file_path_and_name.len();
 
         match self.operation {
-            FileOperation::AddFile { data_format_identifier, file_sizes }
-            | FileOperation::ReplaceFile { data_format_identifier, file_sizes } => {
+            FileOperation::AddFile {
+                data_format_identifier,
+                file_sizes,
+            }
+            | FileOperation::ReplaceFile {
+                data_format_identifier,
+                file_sizes,
+            } => {
                 buf[offset] = data_format_identifier.raw();
                 buf[offset + 1] = file_sizes.parameter_length;
                 file_sizes.encode_values(&mut buf[offset + 2..len])?;
             }
-            FileOperation::ReadFile { data_format_identifier } => buf[offset] = data_format_identifier.raw(),
+            FileOperation::ReadFile {
+                data_format_identifier,
+            } => buf[offset] = data_format_identifier.raw(),
             FileOperation::DeleteFile | FileOperation::ReadDir => {}
         }
         Ok(len)
@@ -304,11 +397,25 @@ impl<'a> UdsServiceRequest<'a> for x38_RequestFileTransferRequest<'a> {
 #[allow(non_camel_case_types)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum x38_RequestFileTransferResponse {
-    AddFile { block_length: FileTransferBlockLength, data_format_identifier: DataFormatIdentifier },
+    AddFile {
+        block_length: FileTransferBlockLength,
+        data_format_identifier: DataFormatIdentifier,
+    },
     DeleteFile,
-    ReplaceFile { block_length: FileTransferBlockLength, data_format_identifier: DataFormatIdentifier },
-    ReadFile { block_length: FileTransferBlockLength, data_format_identifier: DataFormatIdentifier, file_sizes: FileSizes },
-    ReadDir { block_length: FileTransferBlockLength, dir_info_parameter_length: u16, dir_info_length: u64 },
+    ReplaceFile {
+        block_length: FileTransferBlockLength,
+        data_format_identifier: DataFormatIdentifier,
+    },
+    ReadFile {
+        block_length: FileTransferBlockLength,
+        data_format_identifier: DataFormatIdentifier,
+        file_sizes: FileSizes,
+    },
+    ReadDir {
+        block_length: FileTransferBlockLength,
+        dir_info_parameter_length: u16,
+        dir_info_length: u64,
+    },
 }
 
 impl x38_RequestFileTransferResponse {
@@ -335,7 +442,11 @@ impl x38_RequestFileTransferResponse {
     }
 
     pub const fn read_dir(block_length: FileTransferBlockLength, dir_info_length: u64) -> Self {
-        Self::ReadDir { block_length, dir_info_parameter_length: memory::min_bytes(dir_info_length) as u16, dir_info_length }
+        Self::ReadDir {
+            block_length,
+            dir_info_parameter_length: memory::min_bytes(dir_info_length) as u16,
+            dir_info_length,
+        }
     }
 
     pub const fn encoded_len(&self) -> usize {
@@ -343,10 +454,21 @@ impl x38_RequestFileTransferResponse {
             Self::AddFile { block_length, .. } | Self::ReplaceFile { block_length, .. } => {
                 block_length.encoded_len() + DataFormatIdentifier::LEN
             }
-            Self::ReadFile { block_length, file_sizes, .. } => {
-                block_length.encoded_len() + DataFormatIdentifier::LEN + DIR_INFO_PARAMETER_LEN_LEN + file_sizes.values_len()
+            Self::ReadFile {
+                block_length,
+                file_sizes,
+                ..
+            } => {
+                block_length.encoded_len()
+                    + DataFormatIdentifier::LEN
+                    + DIR_INFO_PARAMETER_LEN_LEN
+                    + file_sizes.values_len()
             }
-            Self::ReadDir { block_length, dir_info_parameter_length, .. } => {
+            Self::ReadDir {
+                block_length,
+                dir_info_parameter_length,
+                ..
+            } => {
                 block_length.encoded_len()
                     + DataFormatIdentifier::LEN
                     + DIR_INFO_PARAMETER_LEN_LEN
@@ -362,9 +484,11 @@ impl<'a> TryFrom<&'a [u8]> for x38_RequestFileTransferResponse {
     type Error = UdsNrc;
 
     fn try_from(data: &'a [u8]) -> Result<Self, UdsNrc> {
-        let (&mode, rest) = data.split_first().ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
-        let mode_of_operation =
-            ModeOfOperation::from_u8(mode).ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        let (&mode, rest) = data
+            .split_first()
+            .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        let mode_of_operation = ModeOfOperation::from_u8(mode)
+            .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
         if mode_of_operation == ModeOfOperation::DeleteFile {
             if !rest.is_empty() {
                 return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
@@ -373,8 +497,9 @@ impl<'a> TryFrom<&'a [u8]> for x38_RequestFileTransferResponse {
         }
 
         let (block_length, rest) = FileTransferBlockLength::decode(rest)?;
-        let (&data_format_identifier, rest) =
-            rest.split_first().ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        let (&data_format_identifier, rest) = rest
+            .split_first()
+            .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
         let data_format_identifier = DataFormatIdentifier::new(data_format_identifier);
 
         match mode_of_operation {
@@ -383,9 +508,15 @@ impl<'a> TryFrom<&'a [u8]> for x38_RequestFileTransferResponse {
                     return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
                 }
                 Ok(if mode_of_operation == ModeOfOperation::AddFile {
-                    Self::AddFile { block_length, data_format_identifier }
+                    Self::AddFile {
+                        block_length,
+                        data_format_identifier,
+                    }
                 } else {
-                    Self::ReplaceFile { block_length, data_format_identifier }
+                    Self::ReplaceFile {
+                        block_length,
+                        data_format_identifier,
+                    }
                 })
             }
             ModeOfOperation::ReadFile | ModeOfOperation::ReadDir => {
@@ -399,7 +530,11 @@ impl<'a> TryFrom<&'a [u8]> for x38_RequestFileTransferResponse {
                         values,
                         UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT,
                     )?;
-                    return Ok(Self::ReadFile { block_length, data_format_identifier, file_sizes });
+                    return Ok(Self::ReadFile {
+                        block_length,
+                        data_format_identifier,
+                        file_sizes,
+                    });
                 }
                 if parameter_length == 0
                     || parameter_length > MAX_FIELD_LEN as u16
@@ -434,17 +569,32 @@ impl TryTo for x38_RequestFileTransferResponse {
         let mut offset = 1 + block_length.encoded_len();
 
         match *self {
-            Self::AddFile { data_format_identifier, .. } | Self::ReplaceFile { data_format_identifier, .. } => {
+            Self::AddFile {
+                data_format_identifier,
+                ..
+            }
+            | Self::ReplaceFile {
+                data_format_identifier,
+                ..
+            } => {
                 buf[offset] = data_format_identifier.raw();
             }
-            Self::ReadFile { data_format_identifier, file_sizes, .. } => {
+            Self::ReadFile {
+                data_format_identifier,
+                file_sizes,
+                ..
+            } => {
                 buf[offset] = data_format_identifier.raw();
                 offset += DataFormatIdentifier::LEN;
                 buf[offset..offset + DIR_INFO_PARAMETER_LEN_LEN]
                     .copy_from_slice(&(file_sizes.parameter_length as u16).to_be_bytes());
                 file_sizes.encode_values(&mut buf[offset + DIR_INFO_PARAMETER_LEN_LEN..len])?;
             }
-            Self::ReadDir { dir_info_parameter_length, dir_info_length, .. } => {
+            Self::ReadDir {
+                dir_info_parameter_length,
+                dir_info_length,
+                ..
+            } => {
                 if dir_info_parameter_length == 0
                     || dir_info_parameter_length > MAX_FIELD_LEN as u16
                     || memory::min_bytes(dir_info_length) as u16 > dir_info_parameter_length
@@ -453,8 +603,12 @@ impl TryTo for x38_RequestFileTransferResponse {
                 }
                 buf[offset] = DataFormatIdentifier::UNCOMPRESSED_UNENCRYPTED.raw();
                 offset += DataFormatIdentifier::LEN;
-                buf[offset..offset + DIR_INFO_PARAMETER_LEN_LEN].copy_from_slice(&dir_info_parameter_length.to_be_bytes());
-                memory::write_be(dir_info_length, &mut buf[offset + DIR_INFO_PARAMETER_LEN_LEN..len]);
+                buf[offset..offset + DIR_INFO_PARAMETER_LEN_LEN]
+                    .copy_from_slice(&dir_info_parameter_length.to_be_bytes());
+                memory::write_be(
+                    dir_info_length,
+                    &mut buf[offset + DIR_INFO_PARAMETER_LEN_LEN..len],
+                );
             }
             Self::DeleteFile => {}
         }

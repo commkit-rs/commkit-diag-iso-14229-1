@@ -64,6 +64,10 @@ impl UdsService for x2A_ReadDataByPeriodicIdentifier {
 
     type Request<'a> = x2A_ReadDataByPeriodicIdentifierRequest<'a>;
     type Response<'a> = x2A_ReadDataByPeriodicIdentifierResponse;
+    // This service has no standardized request echo in its positive response.
+    fn matches_response(_: &Self::Request<'_>, _: &Self::Response<'_>) -> bool {
+        true
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -85,12 +89,16 @@ impl<'a> x2A_ReadDataByPeriodicIdentifierRequest<'a> {
     }
 
     pub fn data_identifiers(&self) -> impl Iterator<Item = u16> + 'a {
-        self.periodic_data_identifiers.iter().map(|&pdid| periodic_data_identifier_to_data_identifier(pdid))
+        self.periodic_data_identifiers
+            .iter()
+            .map(|&pdid| periodic_data_identifier_to_data_identifier(pdid))
     }
 
     const fn has_valid_length(&self) -> bool {
-        matches!(self.transmission_mode(), Some(TransmissionMode::StopSending))
-            || !self.periodic_data_identifiers.is_empty()
+        matches!(
+            self.transmission_mode(),
+            Some(TransmissionMode::StopSending)
+        ) || !self.periodic_data_identifiers.is_empty()
     }
 }
 
@@ -98,9 +106,13 @@ impl<'a> TryFrom<&'a [u8]> for x2A_ReadDataByPeriodicIdentifierRequest<'a> {
     type Error = UdsNrc;
 
     fn try_from(data: &'a [u8]) -> Result<Self, UdsNrc> {
-        let (&transmission_mode, periodic_data_identifiers) =
-            data.split_first().ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
-        let request = Self { transmission_mode, periodic_data_identifiers };
+        let (&transmission_mode, periodic_data_identifiers) = data
+            .split_first()
+            .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        let request = Self {
+            transmission_mode,
+            periodic_data_identifiers,
+        };
         if !request.has_valid_length() {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
@@ -186,7 +198,10 @@ impl<'a> TryFrom<&'a [u8]> for x2A_PeriodicDataResponse<'a> {
         if data.len() < Self::MIN_LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { periodic_data_identifier: data[0], data_record: &data[1..] })
+        Ok(Self {
+            periodic_data_identifier: data[0],
+            data_record: &data[1..],
+        })
     }
 }
 

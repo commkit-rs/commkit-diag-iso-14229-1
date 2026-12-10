@@ -68,6 +68,9 @@ impl UdsService for x27_SecurityAccess {
 
     type Request<'a> = x27_SecurityAccessRequest<'a>;
     type Response<'a> = x27_SecurityAccessResponse<'a>;
+    fn matches_response(request: &Self::Request<'_>, response: &Self::Response<'_>) -> bool {
+        request.subfunction.parameter_value() == response.subfunction.parameter_value()
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -89,11 +92,15 @@ impl<'a> x27_SecurityAccessRequest<'a> {
     }
 
     pub fn security_access_data_record(&self) -> Option<&'a [u8]> {
-        self.security_access_type().filter(|t| t.is_request_seed()).map(|_| self.data)
+        self.security_access_type()
+            .filter(|t| t.is_request_seed())
+            .map(|_| self.data)
     }
 
     pub fn security_key(&self) -> Option<&'a [u8]> {
-        self.security_access_type().filter(|t| t.is_send_key()).map(|_| self.data)
+        self.security_access_type()
+            .filter(|t| t.is_send_key())
+            .map(|_| self.data)
     }
 }
 
@@ -104,7 +111,10 @@ impl<'a> TryFrom<&'a [u8]> for x27_SecurityAccessRequest<'a> {
         if data.len() < Self::MIN_LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { subfunction: UdsSubfunction::new(data[0]), data: &data[1..] })
+        Ok(Self {
+            subfunction: UdsSubfunction::new(data[0]),
+            data: &data[1..],
+        })
     }
 }
 
@@ -159,7 +169,10 @@ impl<'a> TryFrom<&'a [u8]> for x27_SecurityAccessResponse<'a> {
         if data.len() < Self::MIN_LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { subfunction: UdsSubfunction::new(data[0]), security_seed: &data[1..] })
+        Ok(Self {
+            subfunction: UdsSubfunction::new(data[0]),
+            security_seed: &data[1..],
+        })
     }
 }
 

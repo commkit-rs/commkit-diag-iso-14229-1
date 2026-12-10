@@ -22,6 +22,10 @@ impl UdsService for x84_SecuredDataTransmission {
 
     type Request<'a> = x84_SecuredDataTransmissionRequest<'a>;
     type Response<'a> = x84_SecuredDataTransmissionResponse<'a>;
+    // This service has no standardized request echo in its positive response.
+    fn matches_response(_: &Self::Request<'_>, _: &Self::Response<'_>) -> bool {
+        true
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -45,7 +49,9 @@ impl<'a> TryFrom<&'a [u8]> for x84_SecuredDataTransmissionRequest<'a> {
         if data.len() < Self::MIN_LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { security_data_request_record: data })
+        Ok(Self {
+            security_data_request_record: data,
+        })
     }
 }
 
@@ -92,7 +98,9 @@ impl<'a> TryFrom<&'a [u8]> for x84_SecuredDataTransmissionResponse<'a> {
         if data.len() < Self::MIN_LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { security_data_response_record: data })
+        Ok(Self {
+            security_data_response_record: data,
+        })
     }
 }
 

@@ -27,6 +27,9 @@ impl UdsService for x2E_WriteDataByIdentifier {
 
     type Request<'a> = x2E_WriteDataByIdentifierRequest<'a>;
     type Response<'a> = x2E_WriteDataByIdentifierResponse;
+    fn matches_response(request: &Self::Request<'_>, response: &Self::Response<'_>) -> bool {
+        request.data_identifier == response.data_identifier
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -51,7 +54,10 @@ impl<'a> TryFrom<&'a [u8]> for x2E_WriteDataByIdentifierRequest<'a> {
         if data.len() < Self::MIN_LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { data_identifier: u16::from_be_bytes([data[0], data[1]]), data_record: &data[DID_LEN..] })
+        Ok(Self {
+            data_identifier: u16::from_be_bytes([data[0], data[1]]),
+            data_record: &data[DID_LEN..],
+        })
     }
 }
 
@@ -95,7 +101,9 @@ impl<'a> TryFrom<&'a [u8]> for x2E_WriteDataByIdentifierResponse {
         if data.len() != Self::LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { data_identifier: u16::from_be_bytes([data[0], data[1]]) })
+        Ok(Self {
+            data_identifier: u16::from_be_bytes([data[0], data[1]]),
+        })
     }
 }
 

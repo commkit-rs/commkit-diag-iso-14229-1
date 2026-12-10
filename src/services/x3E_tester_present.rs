@@ -22,6 +22,10 @@ impl UdsService for x3E_TesterPresent {
 
     type Request<'a> = x3E_TesterPresentRequest;
     type Response<'a> = x3E_TesterPresentResponse;
+
+    fn matches_response(request: &Self::Request<'_>, response: &Self::Response<'_>) -> bool {
+        request.is_zero_sub_function() && response.subfunction.raw() == 0
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -34,7 +38,9 @@ impl x3E_TesterPresentRequest {
     pub const LEN: usize = 1;
 
     pub const fn new(suppress_positive_response: bool) -> Self {
-        Self { subfunction: UdsSubfunction::from_parts(0x00, suppress_positive_response) }
+        Self {
+            subfunction: UdsSubfunction::from_parts(0x00, suppress_positive_response),
+        }
     }
 
     pub const fn is_zero_sub_function(&self) -> bool {
@@ -49,7 +55,9 @@ impl<'a> TryFrom<&'a [u8]> for x3E_TesterPresentRequest {
         if data.len() != Self::LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { subfunction: UdsSubfunction::new(data[0]) })
+        Ok(Self {
+            subfunction: UdsSubfunction::new(data[0]),
+        })
     }
 }
 
@@ -81,7 +89,9 @@ impl x3E_TesterPresentResponse {
     pub const LEN: usize = 1;
 
     pub const fn new() -> Self {
-        Self { subfunction: UdsSubfunction::from_parts(0x00, false) }
+        Self {
+            subfunction: UdsSubfunction::from_parts(0x00, false),
+        }
     }
 
     pub const fn is_zero_sub_function(&self) -> bool {
@@ -96,7 +106,9 @@ impl<'a> TryFrom<&'a [u8]> for x3E_TesterPresentResponse {
         if data.len() != Self::LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { subfunction: UdsSubfunction::new(data[0]) })
+        Ok(Self {
+            subfunction: UdsSubfunction::new(data[0]),
+        })
     }
 }
 

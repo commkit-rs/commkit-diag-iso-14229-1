@@ -59,6 +59,10 @@ impl UdsService for x2F_InputOutputControlByIdentifier {
 
     type Request<'a> = x2F_InputOutputControlByIdentifierRequest<'a>;
     type Response<'a> = x2F_InputOutputControlByIdentifierResponse<'a>;
+    fn matches_response(request: &Self::Request<'_>, response: &Self::Response<'_>) -> bool {
+        request.data_identifier == response.data_identifier
+            && request.input_output_control_parameter == response.input_output_control_parameter
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -80,7 +84,10 @@ impl<'a> x2F_InputOutputControlByIdentifierRequest<'a> {
         InputOutputControlParameter::from_u8(self.input_output_control_parameter)
     }
 
-    pub fn control_state_and_enable_mask(&self, control_state_len: usize) -> Result<(&'a [u8], &'a [u8]), UdsNrc> {
+    pub fn control_state_and_enable_mask(
+        &self,
+        control_state_len: usize,
+    ) -> Result<(&'a [u8], &'a [u8]), UdsNrc> {
         let control_state_len = match self.input_output_control_parameter() {
             Some(parameter) if parameter.has_control_state() => control_state_len,
             _ => 0,

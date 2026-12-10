@@ -49,7 +49,10 @@ impl TimingParameterAccessType {
     }
 
     pub const fn has_response_record(self) -> bool {
-        matches!(self, Self::ReadExtendedTimingParameterSet | Self::ReadCurrentlyActiveTimingParameters)
+        matches!(
+            self,
+            Self::ReadExtendedTimingParameterSet | Self::ReadCurrentlyActiveTimingParameters
+        )
     }
 }
 
@@ -61,6 +64,9 @@ impl UdsService for x83_AccessTimingParameter {
 
     type Request<'a> = x83_AccessTimingParameterRequest<'a>;
     type Response<'a> = x83_AccessTimingParameterResponse<'a>;
+    fn matches_response(request: &Self::Request<'_>, response: &Self::Response<'_>) -> bool {
+        request.subfunction.parameter_value() == response.subfunction.parameter_value()
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -89,7 +95,10 @@ impl<'a> TryFrom<&'a [u8]> for x83_AccessTimingParameterRequest<'a> {
         if data.len() < Self::MIN_LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { subfunction: UdsSubfunction::new(data[0]), timing_parameter_request_record: &data[1..] })
+        Ok(Self {
+            subfunction: UdsSubfunction::new(data[0]),
+            timing_parameter_request_record: &data[1..],
+        })
     }
 }
 
@@ -139,7 +148,10 @@ impl<'a> TryFrom<&'a [u8]> for x83_AccessTimingParameterResponse<'a> {
         if data.len() < Self::MIN_LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { subfunction: UdsSubfunction::new(data[0]), timing_parameter_response_record: &data[1..] })
+        Ok(Self {
+            subfunction: UdsSubfunction::new(data[0]),
+            timing_parameter_response_record: &data[1..],
+        })
     }
 }
 

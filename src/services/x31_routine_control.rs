@@ -55,6 +55,10 @@ impl UdsService for x31_RoutineControl {
 
     type Request<'a> = x31_RoutineControlRequest<'a>;
     type Response<'a> = x31_RoutineControlResponse<'a>;
+    fn matches_response(request: &Self::Request<'_>, response: &Self::Response<'_>) -> bool {
+        request.subfunction.parameter_value() == response.subfunction.parameter_value()
+            && request.routine_identifier == response.routine_identifier
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -134,7 +138,9 @@ impl<'a> x31_RoutineControlResponse<'a> {
 
     pub const fn split_routine_info(&self) -> Option<(u8, &'a [u8])> {
         match self.routine_status_record {
-            [routine_info, routine_status_record @ ..] => Some((*routine_info, routine_status_record)),
+            [routine_info, routine_status_record @ ..] => {
+                Some((*routine_info, routine_status_record))
+            }
             [] => None,
         }
     }

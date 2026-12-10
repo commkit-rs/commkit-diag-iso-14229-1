@@ -64,6 +64,10 @@ impl UdsService for x11_EcuReset {
 
     type Request<'a> = x11_EcuResetRequest;
     type Response<'a> = x11_EcuResetResponse;
+
+    fn matches_response(request: &Self::Request<'_>, response: &Self::Response<'_>) -> bool {
+        request.subfunction.parameter_value() == response.subfunction.parameter_value()
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -87,7 +91,9 @@ impl<'a> TryFrom<&'a [u8]> for x11_EcuResetRequest {
         if data.len() != Self::LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { subfunction: UdsSubfunction::new(data[0]) })
+        Ok(Self {
+            subfunction: UdsSubfunction::new(data[0]),
+        })
     }
 }
 
@@ -129,7 +135,9 @@ impl PowerDownTime {
 
     pub fn as_u8(self) -> u8 {
         match self {
-            Self::Time(duration) => (duration.as_ticks() / Self::RESOLUTION_US).min(Self::MAX_SECONDS as u64) as u8,
+            Self::Time(duration) => {
+                (duration.as_ticks() / Self::RESOLUTION_US).min(Self::MAX_SECONDS as u64) as u8
+            }
             Self::NotAvailable => Self::NOT_AVAILABLE,
         }
     }
@@ -147,7 +155,11 @@ impl x11_EcuResetResponse {
     pub const MAX_LEN: usize = Self::MIN_LEN + 1;
 
     pub const fn encoded_len(&self) -> usize {
-        if self.power_down_time.is_some() { Self::MAX_LEN } else { Self::MIN_LEN }
+        if self.power_down_time.is_some() {
+            Self::MAX_LEN
+        } else {
+            Self::MIN_LEN
+        }
     }
 
     pub const fn reset_type(&self) -> Option<ResetType> {
@@ -164,7 +176,10 @@ impl<'a> TryFrom<&'a [u8]> for x11_EcuResetResponse {
             Self::MAX_LEN => Some(PowerDownTime::from_u8(data[1])),
             _ => return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT),
         };
-        Ok(Self { subfunction: UdsSubfunction::new(data[0]), power_down_time })
+        Ok(Self {
+            subfunction: UdsSubfunction::new(data[0]),
+            power_down_time,
+        })
     }
 }
 

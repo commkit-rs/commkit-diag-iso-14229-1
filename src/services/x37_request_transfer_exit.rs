@@ -24,6 +24,10 @@ impl UdsService for x37_RequestTransferExit {
 
     type Request<'a> = x37_RequestTransferExitRequest<'a>;
     type Response<'a> = x37_RequestTransferExitResponse<'a>;
+    // This service has no standardized request echo in its positive response.
+    fn matches_response(_: &Self::Request<'_>, _: &Self::Response<'_>) -> bool {
+        true
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -42,7 +46,9 @@ impl<'a> TryFrom<&'a [u8]> for x37_RequestTransferExitRequest<'a> {
     type Error = UdsNrc;
 
     fn try_from(data: &'a [u8]) -> Result<Self, UdsNrc> {
-        Ok(Self { transfer_request_parameter_record: data })
+        Ok(Self {
+            transfer_request_parameter_record: data,
+        })
     }
 }
 
@@ -81,7 +87,9 @@ impl<'a> TryFrom<&'a [u8]> for x37_RequestTransferExitResponse<'a> {
     type Error = UdsNrc;
 
     fn try_from(data: &'a [u8]) -> Result<Self, UdsNrc> {
-        Ok(Self { transfer_response_parameter_record: data })
+        Ok(Self {
+            transfer_response_parameter_record: data,
+        })
     }
 }
 

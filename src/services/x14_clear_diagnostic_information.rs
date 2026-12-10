@@ -24,6 +24,10 @@ impl UdsService for x14_ClearDiagnosticInformation {
 
     type Request<'a> = x14_ClearDiagnosticInformationRequest;
     type Response<'a> = x14_ClearDiagnosticInformationResponse;
+    // This service has no standardized request echo in its positive response.
+    fn matches_response(_: &Self::Request<'_>, _: &Self::Response<'_>) -> bool {
+        true
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -46,7 +50,9 @@ impl<'a> TryFrom<&'a [u8]> for x14_ClearDiagnosticInformationRequest {
         if data.len() != Self::LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { group_of_dtc: u32::from_be_bytes([0, data[0], data[1], data[2]]) })
+        Ok(Self {
+            group_of_dtc: u32::from_be_bytes([0, data[0], data[1], data[2]]),
+        })
     }
 }
 

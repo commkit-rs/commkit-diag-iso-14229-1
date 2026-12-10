@@ -35,10 +35,13 @@ impl<'a> TryFrom<&'a [u8]> for x7F_NegativeResponse {
     type Error = UdsNrc;
 
     fn try_from(data: &'a [u8]) -> Result<Self, UdsNrc> {
-        if data.len() != Self::LEN {
+        if data.len() != Self::LEN || data[1] == UdsNrc::POSITIVE_RESPONSE.raw() {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { request_sid: data[0], nrc: UdsNrc::new(data[1]) })
+        Ok(Self {
+            request_sid: data[0],
+            nrc: UdsNrc::new(data[1]),
+        })
     }
 }
 
@@ -46,6 +49,9 @@ impl TryTo for x7F_NegativeResponse {
     type Error = UdsNrc;
 
     fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+        if self.nrc == UdsNrc::POSITIVE_RESPONSE {
+            return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
+        }
         if buf.len() < Self::LEN {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
         }

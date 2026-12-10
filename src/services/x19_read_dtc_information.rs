@@ -154,7 +154,9 @@ impl ReportType {
             Self::DtcSnapshotIdentification => Shape::SnapshotIdentification,
             Self::DtcSnapshotRecordByDtcNumber => Shape::Snapshot,
             Self::DtcStoredDataByRecordNumber => Shape::StoredData,
-            Self::DtcExtDataRecordByDtcNumber | Self::MirrorMemoryDtcExtDataRecordByDtcNumber => Shape::ExtData,
+            Self::DtcExtDataRecordByDtcNumber | Self::MirrorMemoryDtcExtDataRecordByDtcNumber => {
+                Shape::ExtData
+            }
             Self::DtcBySeverityMaskRecord | Self::SeverityInformationOfDtc => Shape::Severity,
             Self::DtcFaultDetectionCounter => Shape::FaultDetectionCounter,
             Self::DtcExtDataRecordByRecordNumber => Shape::ExtDataByRecordNumber,
@@ -221,7 +223,10 @@ impl DtcRecord for DtcAndStatus {
     }
 
     fn decode(bytes: &[u8]) -> Self {
-        Self { dtc: read_dtc(bytes), status_of_dtc: bytes[3] }
+        Self {
+            dtc: read_dtc(bytes),
+            status_of_dtc: bytes[3],
+        }
     }
 
     fn encode(&self, out: &mut [u8]) {
@@ -244,7 +249,10 @@ impl DtcRecord for DtcSnapshotIdentification {
     }
 
     fn decode(bytes: &[u8]) -> Self {
-        Self { dtc: read_dtc(bytes), dtc_snapshot_record_number: bytes[3] }
+        Self {
+            dtc: read_dtc(bytes),
+            dtc_snapshot_record_number: bytes[3],
+        }
     }
 
     fn encode(&self, out: &mut [u8]) {
@@ -300,7 +308,11 @@ impl DtcRecord for WwhObdDtcAndSeverity {
     }
 
     fn decode(bytes: &[u8]) -> Self {
-        Self { dtc_severity: bytes[0], dtc: read_dtc(&bytes[1..]), status_of_dtc: bytes[4] }
+        Self {
+            dtc_severity: bytes[0],
+            dtc: read_dtc(&bytes[1..]),
+            status_of_dtc: bytes[4],
+        }
     }
 
     fn encode(&self, out: &mut [u8]) {
@@ -324,7 +336,10 @@ impl DtcRecord for DtcFaultDetectionCounter {
     }
 
     fn decode(bytes: &[u8]) -> Self {
-        Self { dtc: read_dtc(bytes), dtc_fault_detection_counter: bytes[3] }
+        Self {
+            dtc: read_dtc(bytes),
+            dtc_fault_detection_counter: bytes[3],
+        }
     }
 
     fn encode(&self, out: &mut [u8]) {
@@ -340,7 +355,10 @@ pub struct DtcRecords<'a, T> {
 
 impl<'a, T: DtcRecord> DtcRecords<'a, T> {
     const fn new(remaining: &'a [u8]) -> Self {
-        Self { remaining, _record: PhantomData }
+        Self {
+            remaining,
+            _record: PhantomData,
+        }
     }
 }
 
@@ -367,8 +385,11 @@ fn split_identifiers<'a, F: Fn(u16) -> Option<usize>>(
     }
     let mut offset = 0;
     for _ in 0..number_of_identifiers {
-        let did = data.get(offset..offset + DID_LEN).ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
-        let len = len_of(u16::from_be_bytes([did[0], did[1]])).ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        let did = data
+            .get(offset..offset + DID_LEN)
+            .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        let len = len_of(u16::from_be_bytes([did[0], did[1]]))
+            .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
         offset += DID_LEN + len;
         if offset > data.len() {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
@@ -385,7 +406,10 @@ pub struct SnapshotRecord<'a> {
 }
 
 impl<'a> SnapshotRecord<'a> {
-    pub fn identifiers<F: Fn(u16) -> Option<usize>>(&self, len_of: F) -> x22_ReadDataByIdentifierRecords<'a, F> {
+    pub fn identifiers<F: Fn(u16) -> Option<usize>>(
+        &self,
+        len_of: F,
+    ) -> x22_ReadDataByIdentifierRecords<'a, F> {
         x22_ReadDataByIdentifierRecords::new(self.data, len_of)
     }
 }
@@ -403,7 +427,11 @@ impl<'a, F: Fn(u16) -> Option<usize>> SnapshotRecords<'a, F> {
         };
         let (data, rest) = split_identifiers(rest, *count, &self.len_of)?;
         self.remaining = rest;
-        Ok(SnapshotRecord { dtc_snapshot_record_number: *number, number_of_identifiers: *count, data })
+        Ok(SnapshotRecord {
+            dtc_snapshot_record_number: *number,
+            number_of_identifiers: *count,
+            data,
+        })
     }
 }
 
@@ -431,7 +459,10 @@ pub struct StoredDataRecord<'a> {
 }
 
 impl<'a> StoredDataRecord<'a> {
-    pub fn identifiers<F: Fn(u16) -> Option<usize>>(&self, len_of: F) -> x22_ReadDataByIdentifierRecords<'a, F> {
+    pub fn identifiers<F: Fn(u16) -> Option<usize>>(
+        &self,
+        len_of: F,
+    ) -> x22_ReadDataByIdentifierRecords<'a, F> {
         x22_ReadDataByIdentifierRecords::new(self.data, len_of)
     }
 }
@@ -451,7 +482,11 @@ impl<'a, F: Fn(u16) -> Option<usize>> StoredDataRecords<'a, F> {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
         let number_of_identifiers = remaining[Self::HEADER_LEN - 1];
-        let (data, rest) = split_identifiers(&remaining[Self::HEADER_LEN..], number_of_identifiers, &self.len_of)?;
+        let (data, rest) = split_identifiers(
+            &remaining[Self::HEADER_LEN..],
+            number_of_identifiers,
+            &self.len_of,
+        )?;
         self.remaining = rest;
         Ok(StoredDataRecord {
             dtc_stored_data_record_number: remaining[0],
@@ -496,13 +531,17 @@ impl<'a, F: Fn(u8) -> Option<usize>> ExtDataRecords<'a, F> {
         let [number, rest @ ..] = remaining else {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         };
-        let len = (self.len_of)(*number).ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        let len =
+            (self.len_of)(*number).ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
         if rest.len() < len {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
         let (data, rest) = rest.split_at(len);
         self.remaining = rest;
-        Ok(ExtDataRecord { dtc_ext_data_record_number: *number, data })
+        Ok(ExtDataRecord {
+            dtc_ext_data_record_number: *number,
+            data,
+        })
     }
 }
 
@@ -556,15 +595,40 @@ impl<'a> Iterator for DtcExtDataRecords<'a> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReportParameters {
     None,
-    StatusMask { dtc_status_mask: u8 },
-    DtcMaskRecord { dtc: u32 },
-    DtcAndRecordNumber { dtc: u32, record_number: u8 },
-    RecordNumber { record_number: u8 },
-    SeverityMaskRecord { dtc_severity_mask: u8, dtc_status_mask: u8 },
-    StatusMaskAndMemorySelection { dtc_status_mask: u8, memory_selection: u8 },
-    DtcAndRecordNumberAndMemorySelection { dtc: u32, record_number: u8, memory_selection: u8 },
-    FunctionalGroupAndMaskRecord { functional_group_identifier: u8, dtc_status_mask: u8, dtc_severity_mask: u8 },
-    FunctionalGroup { functional_group_identifier: u8 },
+    StatusMask {
+        dtc_status_mask: u8,
+    },
+    DtcMaskRecord {
+        dtc: u32,
+    },
+    DtcAndRecordNumber {
+        dtc: u32,
+        record_number: u8,
+    },
+    RecordNumber {
+        record_number: u8,
+    },
+    SeverityMaskRecord {
+        dtc_severity_mask: u8,
+        dtc_status_mask: u8,
+    },
+    StatusMaskAndMemorySelection {
+        dtc_status_mask: u8,
+        memory_selection: u8,
+    },
+    DtcAndRecordNumberAndMemorySelection {
+        dtc: u32,
+        record_number: u8,
+        memory_selection: u8,
+    },
+    FunctionalGroupAndMaskRecord {
+        functional_group_identifier: u8,
+        dtc_status_mask: u8,
+        dtc_severity_mask: u8,
+    },
+    FunctionalGroup {
+        functional_group_identifier: u8,
+    },
 }
 
 impl ReportParameters {
@@ -587,26 +651,38 @@ impl ReportParameters {
             ReportType::SeverityInformationOfDtc => Self::DtcMaskRecord { dtc: 0 },
             ReportType::DtcSnapshotRecordByDtcNumber
             | ReportType::DtcExtDataRecordByDtcNumber
-            | ReportType::MirrorMemoryDtcExtDataRecordByDtcNumber => Self::DtcAndRecordNumber { dtc: 0, record_number: 0 },
-            ReportType::DtcStoredDataByRecordNumber | ReportType::DtcExtDataRecordByRecordNumber => {
-                Self::RecordNumber { record_number: 0 }
-            }
+            | ReportType::MirrorMemoryDtcExtDataRecordByDtcNumber => Self::DtcAndRecordNumber {
+                dtc: 0,
+                record_number: 0,
+            },
+            ReportType::DtcStoredDataByRecordNumber
+            | ReportType::DtcExtDataRecordByRecordNumber => Self::RecordNumber { record_number: 0 },
             ReportType::NumberOfDtcBySeverityMaskRecord | ReportType::DtcBySeverityMaskRecord => {
-                Self::SeverityMaskRecord { dtc_severity_mask: 0, dtc_status_mask: 0 }
+                Self::SeverityMaskRecord {
+                    dtc_severity_mask: 0,
+                    dtc_status_mask: 0,
+                }
             }
-            ReportType::UserDefMemoryDtcByStatusMask => {
-                Self::StatusMaskAndMemorySelection { dtc_status_mask: 0, memory_selection: 0 }
-            }
+            ReportType::UserDefMemoryDtcByStatusMask => Self::StatusMaskAndMemorySelection {
+                dtc_status_mask: 0,
+                memory_selection: 0,
+            },
             ReportType::UserDefMemoryDtcSnapshotRecordByDtcNumber
             | ReportType::UserDefMemoryDtcExtDataRecordByDtcNumber => {
-                Self::DtcAndRecordNumberAndMemorySelection { dtc: 0, record_number: 0, memory_selection: 0 }
+                Self::DtcAndRecordNumberAndMemorySelection {
+                    dtc: 0,
+                    record_number: 0,
+                    memory_selection: 0,
+                }
             }
             ReportType::WwhObdDtcByMaskRecord => Self::FunctionalGroupAndMaskRecord {
                 functional_group_identifier: 0,
                 dtc_status_mask: 0,
                 dtc_severity_mask: 0,
             },
-            ReportType::WwhObdDtcWithPermanentStatus => Self::FunctionalGroup { functional_group_identifier: 0 },
+            ReportType::WwhObdDtcWithPermanentStatus => Self::FunctionalGroup {
+                functional_group_identifier: 0,
+            },
         }
     }
 
@@ -637,27 +713,42 @@ impl ReportParameters {
         }
         Ok(match template {
             Self::None => Self::None,
-            Self::StatusMask { .. } => Self::StatusMask { dtc_status_mask: data[0] },
-            Self::DtcMaskRecord { .. } => Self::DtcMaskRecord { dtc: read_dtc(data) },
-            Self::DtcAndRecordNumber { .. } => Self::DtcAndRecordNumber { dtc: read_dtc(data), record_number: data[3] },
-            Self::RecordNumber { .. } => Self::RecordNumber { record_number: data[0] },
-            Self::SeverityMaskRecord { .. } => {
-                Self::SeverityMaskRecord { dtc_severity_mask: data[0], dtc_status_mask: data[1] }
-            }
-            Self::StatusMaskAndMemorySelection { .. } => {
-                Self::StatusMaskAndMemorySelection { dtc_status_mask: data[0], memory_selection: data[1] }
-            }
-            Self::DtcAndRecordNumberAndMemorySelection { .. } => Self::DtcAndRecordNumberAndMemorySelection {
+            Self::StatusMask { .. } => Self::StatusMask {
+                dtc_status_mask: data[0],
+            },
+            Self::DtcMaskRecord { .. } => Self::DtcMaskRecord {
+                dtc: read_dtc(data),
+            },
+            Self::DtcAndRecordNumber { .. } => Self::DtcAndRecordNumber {
                 dtc: read_dtc(data),
                 record_number: data[3],
-                memory_selection: data[4],
             },
+            Self::RecordNumber { .. } => Self::RecordNumber {
+                record_number: data[0],
+            },
+            Self::SeverityMaskRecord { .. } => Self::SeverityMaskRecord {
+                dtc_severity_mask: data[0],
+                dtc_status_mask: data[1],
+            },
+            Self::StatusMaskAndMemorySelection { .. } => Self::StatusMaskAndMemorySelection {
+                dtc_status_mask: data[0],
+                memory_selection: data[1],
+            },
+            Self::DtcAndRecordNumberAndMemorySelection { .. } => {
+                Self::DtcAndRecordNumberAndMemorySelection {
+                    dtc: read_dtc(data),
+                    record_number: data[3],
+                    memory_selection: data[4],
+                }
+            }
             Self::FunctionalGroupAndMaskRecord { .. } => Self::FunctionalGroupAndMaskRecord {
                 functional_group_identifier: data[0],
                 dtc_status_mask: data[1],
                 dtc_severity_mask: data[2],
             },
-            Self::FunctionalGroup { .. } => Self::FunctionalGroup { functional_group_identifier: data[0] },
+            Self::FunctionalGroup { .. } => Self::FunctionalGroup {
+                functional_group_identifier: data[0],
+            },
         })
     }
 
@@ -671,25 +762,41 @@ impl ReportParameters {
                 out[3] = record_number;
             }
             Self::RecordNumber { record_number } => out[0] = record_number,
-            Self::SeverityMaskRecord { dtc_severity_mask, dtc_status_mask } => {
+            Self::SeverityMaskRecord {
+                dtc_severity_mask,
+                dtc_status_mask,
+            } => {
                 out[0] = dtc_severity_mask;
                 out[1] = dtc_status_mask;
             }
-            Self::StatusMaskAndMemorySelection { dtc_status_mask, memory_selection } => {
+            Self::StatusMaskAndMemorySelection {
+                dtc_status_mask,
+                memory_selection,
+            } => {
                 out[0] = dtc_status_mask;
                 out[1] = memory_selection;
             }
-            Self::DtcAndRecordNumberAndMemorySelection { dtc, record_number, memory_selection } => {
+            Self::DtcAndRecordNumberAndMemorySelection {
+                dtc,
+                record_number,
+                memory_selection,
+            } => {
                 write_dtc(dtc, out);
                 out[3] = record_number;
                 out[4] = memory_selection;
             }
-            Self::FunctionalGroupAndMaskRecord { functional_group_identifier, dtc_status_mask, dtc_severity_mask } => {
+            Self::FunctionalGroupAndMaskRecord {
+                functional_group_identifier,
+                dtc_status_mask,
+                dtc_severity_mask,
+            } => {
                 out[0] = functional_group_identifier;
                 out[1] = dtc_status_mask;
                 out[2] = dtc_severity_mask;
             }
-            Self::FunctionalGroup { functional_group_identifier } => out[0] = functional_group_identifier,
+            Self::FunctionalGroup {
+                functional_group_identifier,
+            } => out[0] = functional_group_identifier,
         }
     }
 }
@@ -702,6 +809,80 @@ impl UdsService for x19_ReadDtcInformation {
 
     type Request<'a> = x19_ReadDtcInformationRequest;
     type Response<'a> = x19_ReadDtcInformationResponse<'a>;
+    fn matches_response(request: &Self::Request<'_>, response: &Self::Response<'_>) -> bool {
+        if request.subfunction.parameter_value() != response.subfunction.parameter_value() {
+            return false;
+        }
+        // Record payloads with application-defined lengths can be checked with
+        // UdsExchange::poll_with_matcher; validate the standardized routing echoes here.
+        match (request.parameters, response.body) {
+            (
+                ReportParameters::DtcAndRecordNumber { dtc, .. },
+                ReportBody::SnapshotRecords { dtc_and_status, .. }
+                | ReportBody::ExtDataRecords { dtc_and_status, .. },
+            ) => dtc == dtc_and_status.dtc,
+            (
+                ReportParameters::DtcAndRecordNumberAndMemorySelection {
+                    dtc,
+                    memory_selection,
+                    ..
+                },
+                ReportBody::UserDefMemorySnapshotRecords {
+                    dtc_and_status,
+                    memory_selection: echo,
+                    ..
+                }
+                | ReportBody::UserDefMemoryExtDataRecords {
+                    dtc_and_status,
+                    memory_selection: echo,
+                    ..
+                },
+            ) => dtc == dtc_and_status.dtc && memory_selection == echo,
+            (
+                ReportParameters::StatusMaskAndMemorySelection {
+                    memory_selection, ..
+                },
+                ReportBody::UserDefMemoryDtcAndStatusList {
+                    memory_selection: echo,
+                    ..
+                },
+            ) => memory_selection == echo,
+            (
+                ReportParameters::FunctionalGroup {
+                    functional_group_identifier,
+                }
+                | ReportParameters::FunctionalGroupAndMaskRecord {
+                    functional_group_identifier,
+                    ..
+                },
+                ReportBody::WwhObdDtcAndSeverityList {
+                    functional_group_identifier: echo,
+                    ..
+                }
+                | ReportBody::WwhObdDtcAndStatusList {
+                    functional_group_identifier: echo,
+                    ..
+                },
+            ) => functional_group_identifier == echo,
+            (
+                ReportParameters::DtcMaskRecord { dtc },
+                ReportBody::DtcAndSeverityList { records, .. },
+            ) => {
+                !records.is_empty()
+                    && records
+                        .chunks_exact(DtcAndSeverity::LEN)
+                        .all(|record| DtcAndSeverity::decode(record).dtc == dtc)
+            }
+            (
+                ReportParameters::RecordNumber { record_number },
+                ReportBody::ExtDataByRecordNumber {
+                    dtc_ext_data_record_number,
+                    ..
+                },
+            ) => record_number == dtc_ext_data_record_number,
+            _ => true,
+        }
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -714,8 +895,18 @@ pub struct x19_ReadDtcInformationRequest {
 impl x19_ReadDtcInformationRequest {
     pub const MIN_LEN: usize = 1;
 
-    pub const fn new(report_type: ReportType, suppress_positive_response: bool, parameters: ReportParameters) -> Self {
-        Self { subfunction: UdsSubfunction::from_parts(report_type.as_u8(), suppress_positive_response), parameters }
+    pub const fn new(
+        report_type: ReportType,
+        suppress_positive_response: bool,
+        parameters: ReportParameters,
+    ) -> Self {
+        Self {
+            subfunction: UdsSubfunction::from_parts(
+                report_type.as_u8(),
+                suppress_positive_response,
+            ),
+            parameters,
+        }
     }
 
     pub const fn encoded_len(&self) -> usize {
@@ -731,11 +922,16 @@ impl<'a> TryFrom<&'a [u8]> for x19_ReadDtcInformationRequest {
     type Error = UdsNrc;
 
     fn try_from(data: &'a [u8]) -> Result<Self, UdsNrc> {
-        let (&raw, parameters) = data.split_first().ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        let (&raw, parameters) = data
+            .split_first()
+            .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
         let subfunction = UdsSubfunction::new(raw);
-        let report_type =
-            ReportType::from_u8(subfunction.parameter_value()).ok_or(UdsNrc::SUB_FUNCTION_NOT_SUPPORTED)?;
-        Ok(Self { subfunction, parameters: ReportParameters::decode(report_type, parameters)? })
+        let report_type = ReportType::from_u8(subfunction.parameter_value())
+            .ok_or(UdsNrc::SUB_FUNCTION_NOT_SUPPORTED)?;
+        Ok(Self {
+            subfunction,
+            parameters: ReportParameters::decode(report_type, parameters)?,
+        })
     }
 }
 
@@ -743,8 +939,11 @@ impl TryTo for x19_ReadDtcInformationRequest {
     type Error = UdsNrc;
 
     fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
-        let report_type = self.report_type().ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
-        if discriminant(&self.parameters) != discriminant(&ReportParameters::template(report_type)) {
+        let report_type = self
+            .report_type()
+            .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        if discriminant(&self.parameters) != discriminant(&ReportParameters::template(report_type))
+        {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
         if let Some(dtc) = self.parameters.dtc() {
@@ -800,7 +999,9 @@ impl Shape {
         let stride = match self {
             Self::Count => return records.is_empty(),
             Self::StoredData => return !records.is_empty(),
-            Self::DtcAndStatusList | Self::UserDefMemoryList | Self::WwhObdList => DtcAndStatus::LEN,
+            Self::DtcAndStatusList | Self::UserDefMemoryList | Self::WwhObdList => {
+                DtcAndStatus::LEN
+            }
             Self::SnapshotIdentification => DtcSnapshotIdentification::LEN,
             Self::FaultDetectionCounter => DtcFaultDetectionCounter::LEN,
             Self::Severity => DtcAndSeverity::LEN,
@@ -935,14 +1136,29 @@ impl<'a> ReportBody<'a> {
                 dtc_format_identifier: h[1],
                 dtc_count: u16::from_be_bytes([h[2], h[3]]),
             },
-            Shape::DtcAndStatusList => Self::DtcAndStatusList { dtc_status_availability_mask: h[0], records },
+            Shape::DtcAndStatusList => Self::DtcAndStatusList {
+                dtc_status_availability_mask: h[0],
+                records,
+            },
             Shape::SnapshotIdentification => Self::SnapshotIdentification { records },
-            Shape::Snapshot => Self::SnapshotRecords { dtc_and_status: DtcAndStatus::decode(h), records },
+            Shape::Snapshot => Self::SnapshotRecords {
+                dtc_and_status: DtcAndStatus::decode(h),
+                records,
+            },
             Shape::StoredData => Self::StoredDataRecords { records },
-            Shape::ExtData => Self::ExtDataRecords { dtc_and_status: DtcAndStatus::decode(h), records },
-            Shape::Severity => Self::DtcAndSeverityList { dtc_status_availability_mask: h[0], records },
+            Shape::ExtData => Self::ExtDataRecords {
+                dtc_and_status: DtcAndStatus::decode(h),
+                records,
+            },
+            Shape::Severity => Self::DtcAndSeverityList {
+                dtc_status_availability_mask: h[0],
+                records,
+            },
             Shape::FaultDetectionCounter => Self::FaultDetectionCounters { records },
-            Shape::ExtDataByRecordNumber => Self::ExtDataByRecordNumber { dtc_ext_data_record_number: h[0], records },
+            Shape::ExtDataByRecordNumber => Self::ExtDataByRecordNumber {
+                dtc_ext_data_record_number: h[0],
+                records,
+            },
             Shape::UserDefMemoryList => Self::UserDefMemoryDtcAndStatusList {
                 memory_selection: h[0],
                 dtc_status_availability_mask: h[1],
@@ -976,25 +1192,53 @@ impl<'a> ReportBody<'a> {
 
     fn encode_header(&self, h: &mut [u8]) -> Result<(), UdsNrc> {
         match *self {
-            Self::NumberOfDtc { dtc_status_availability_mask, dtc_format_identifier, dtc_count } => {
+            Self::NumberOfDtc {
+                dtc_status_availability_mask,
+                dtc_format_identifier,
+                dtc_count,
+            } => {
                 h[0] = dtc_status_availability_mask;
                 h[1] = dtc_format_identifier;
                 h[2..4].copy_from_slice(&dtc_count.to_be_bytes());
             }
-            Self::DtcAndStatusList { dtc_status_availability_mask, .. }
-            | Self::DtcAndSeverityList { dtc_status_availability_mask, .. } => h[0] = dtc_status_availability_mask,
-            Self::SnapshotIdentification { .. } | Self::StoredDataRecords { .. } | Self::FaultDetectionCounters { .. } => {}
-            Self::SnapshotRecords { dtc_and_status, .. } | Self::ExtDataRecords { dtc_and_status, .. } => {
+            Self::DtcAndStatusList {
+                dtc_status_availability_mask,
+                ..
+            }
+            | Self::DtcAndSeverityList {
+                dtc_status_availability_mask,
+                ..
+            } => h[0] = dtc_status_availability_mask,
+            Self::SnapshotIdentification { .. }
+            | Self::StoredDataRecords { .. }
+            | Self::FaultDetectionCounters { .. } => {}
+            Self::SnapshotRecords { dtc_and_status, .. }
+            | Self::ExtDataRecords { dtc_and_status, .. } => {
                 check_dtc(dtc_and_status.dtc)?;
                 dtc_and_status.encode(h);
             }
-            Self::ExtDataByRecordNumber { dtc_ext_data_record_number, .. } => h[0] = dtc_ext_data_record_number,
-            Self::UserDefMemoryDtcAndStatusList { memory_selection, dtc_status_availability_mask, .. } => {
+            Self::ExtDataByRecordNumber {
+                dtc_ext_data_record_number,
+                ..
+            } => h[0] = dtc_ext_data_record_number,
+            Self::UserDefMemoryDtcAndStatusList {
+                memory_selection,
+                dtc_status_availability_mask,
+                ..
+            } => {
                 h[0] = memory_selection;
                 h[1] = dtc_status_availability_mask;
             }
-            Self::UserDefMemorySnapshotRecords { memory_selection, dtc_and_status, .. }
-            | Self::UserDefMemoryExtDataRecords { memory_selection, dtc_and_status, .. } => {
+            Self::UserDefMemorySnapshotRecords {
+                memory_selection,
+                dtc_and_status,
+                ..
+            }
+            | Self::UserDefMemoryExtDataRecords {
+                memory_selection,
+                dtc_and_status,
+                ..
+            } => {
                 check_dtc(dtc_and_status.dtc)?;
                 h[0] = memory_selection;
                 dtc_and_status.encode(&mut h[1..]);
@@ -1012,7 +1256,10 @@ impl<'a> ReportBody<'a> {
                 h[3] = dtc_format_identifier;
             }
             Self::WwhObdDtcAndStatusList {
-                functional_group_identifier, dtc_status_availability_mask, dtc_format_identifier, ..
+                functional_group_identifier,
+                dtc_status_availability_mask,
+                dtc_format_identifier,
+                ..
             } => {
                 h[0] = functional_group_identifier;
                 h[1] = dtc_status_availability_mask;
@@ -1059,34 +1306,54 @@ impl<'a> ReportBody<'a> {
         }
     }
 
-    pub fn snapshot_records<F: Fn(u16) -> Option<usize>>(&self, len_of: F) -> Option<SnapshotRecords<'a, F>> {
+    pub fn snapshot_records<F: Fn(u16) -> Option<usize>>(
+        &self,
+        len_of: F,
+    ) -> Option<SnapshotRecords<'a, F>> {
         match *self {
-            Self::SnapshotRecords { records, .. } | Self::UserDefMemorySnapshotRecords { records, .. } => {
-                Some(SnapshotRecords { remaining: records, len_of })
-            }
+            Self::SnapshotRecords { records, .. }
+            | Self::UserDefMemorySnapshotRecords { records, .. } => Some(SnapshotRecords {
+                remaining: records,
+                len_of,
+            }),
             _ => None,
         }
     }
 
-    pub fn stored_data_records<F: Fn(u16) -> Option<usize>>(&self, len_of: F) -> Option<StoredDataRecords<'a, F>> {
+    pub fn stored_data_records<F: Fn(u16) -> Option<usize>>(
+        &self,
+        len_of: F,
+    ) -> Option<StoredDataRecords<'a, F>> {
         match *self {
-            Self::StoredDataRecords { records } => Some(StoredDataRecords { remaining: records, len_of, first: true }),
+            Self::StoredDataRecords { records } => Some(StoredDataRecords {
+                remaining: records,
+                len_of,
+                first: true,
+            }),
             _ => None,
         }
     }
 
-    pub fn ext_data_records<F: Fn(u8) -> Option<usize>>(&self, len_of: F) -> Option<ExtDataRecords<'a, F>> {
+    pub fn ext_data_records<F: Fn(u8) -> Option<usize>>(
+        &self,
+        len_of: F,
+    ) -> Option<ExtDataRecords<'a, F>> {
         match *self {
-            Self::ExtDataRecords { records, .. } | Self::UserDefMemoryExtDataRecords { records, .. } => {
-                Some(ExtDataRecords { remaining: records, len_of })
-            }
+            Self::ExtDataRecords { records, .. }
+            | Self::UserDefMemoryExtDataRecords { records, .. } => Some(ExtDataRecords {
+                remaining: records,
+                len_of,
+            }),
             _ => None,
         }
     }
 
     pub fn dtc_ext_data_records(&self, record_len: usize) -> Option<DtcExtDataRecords<'a>> {
         match *self {
-            Self::ExtDataByRecordNumber { records, .. } => Some(DtcExtDataRecords { remaining: records, record_len }),
+            Self::ExtDataByRecordNumber { records, .. } => Some(DtcExtDataRecords {
+                remaining: records,
+                record_len,
+            }),
             _ => None,
         }
     }
@@ -1103,7 +1370,10 @@ impl<'a> x19_ReadDtcInformationResponse<'a> {
     pub const MIN_LEN: usize = 1;
 
     pub const fn new(report_type: ReportType, body: ReportBody<'a>) -> Self {
-        Self { subfunction: UdsSubfunction::from_parts(report_type.as_u8(), false), body }
+        Self {
+            subfunction: UdsSubfunction::from_parts(report_type.as_u8(), false),
+            body,
+        }
     }
 
     pub const fn encoded_len(&self) -> usize {
@@ -1119,11 +1389,16 @@ impl<'a> TryFrom<&'a [u8]> for x19_ReadDtcInformationResponse<'a> {
     type Error = UdsNrc;
 
     fn try_from(data: &'a [u8]) -> Result<Self, UdsNrc> {
-        let (&raw, body) = data.split_first().ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        let (&raw, body) = data
+            .split_first()
+            .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
         let subfunction = UdsSubfunction::new(raw);
-        let report_type =
-            ReportType::from_u8(subfunction.parameter_value()).ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
-        Ok(Self { subfunction, body: ReportBody::decode(report_type, body)? })
+        let report_type = ReportType::from_u8(subfunction.parameter_value())
+            .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        Ok(Self {
+            subfunction,
+            body: ReportBody::decode(report_type, body)?,
+        })
     }
 }
 
@@ -1131,7 +1406,9 @@ impl TryTo for x19_ReadDtcInformationResponse<'_> {
     type Error = UdsNrc;
 
     fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
-        let report_type = self.report_type().ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        let report_type = self
+            .report_type()
+            .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
         let shape = report_type.shape();
         let records = self.body.records();
         if self.body.shape() != shape || !shape.accepts(records) {
@@ -1143,7 +1420,8 @@ impl TryTo for x19_ReadDtcInformationResponse<'_> {
         }
         let header_end = Self::MIN_LEN + shape.header_len();
         buf[0] = self.subfunction.raw();
-        self.body.encode_header(&mut buf[Self::MIN_LEN..header_end])?;
+        self.body
+            .encode_header(&mut buf[Self::MIN_LEN..header_end])?;
         buf[header_end..len].copy_from_slice(records);
         Ok(len)
     }
@@ -1161,7 +1439,12 @@ pub struct x19_RecordWriter<'b> {
 
 impl<'b> x19_RecordWriter<'b> {
     pub fn new(buf: &'b mut [u8]) -> Self {
-        Self { buf, len: 0, identifier_count_at: None, identifier_count: 0 }
+        Self {
+            buf,
+            len: 0,
+            identifier_count_at: None,
+            identifier_count: 0,
+        }
     }
 
     pub fn push<T: DtcRecord>(&mut self, record: T) -> Result<(), UdsNrc> {
@@ -1171,7 +1454,11 @@ impl<'b> x19_RecordWriter<'b> {
         Ok(())
     }
 
-    pub fn push_ext_data(&mut self, dtc_ext_data_record_number: u8, data: &[u8]) -> Result<(), UdsNrc> {
+    pub fn push_ext_data(
+        &mut self,
+        dtc_ext_data_record_number: u8,
+        data: &[u8],
+    ) -> Result<(), UdsNrc> {
         let out = self.reserve(1 + data.len())?;
         out[0] = dtc_ext_data_record_number;
         out[1..].copy_from_slice(data);
@@ -1179,7 +1466,11 @@ impl<'b> x19_RecordWriter<'b> {
         Ok(())
     }
 
-    pub fn push_dtc_ext_data(&mut self, dtc_and_status: DtcAndStatus, data: &[u8]) -> Result<(), UdsNrc> {
+    pub fn push_dtc_ext_data(
+        &mut self,
+        dtc_and_status: DtcAndStatus,
+        data: &[u8],
+    ) -> Result<(), UdsNrc> {
         check_dtc(dtc_and_status.dtc)?;
         let out = self.reserve(DtcAndStatus::LEN + data.len())?;
         dtc_and_status.encode(out);
@@ -1211,7 +1502,9 @@ impl<'b> x19_RecordWriter<'b> {
     }
 
     pub fn push_identifier(&mut self, data_identifier: u16, data: &[u8]) -> Result<(), UdsNrc> {
-        let count_at = self.identifier_count_at.ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        let count_at = self
+            .identifier_count_at
+            .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
         let out = self.reserve(DID_LEN + data.len())?;
         out[..DID_LEN].copy_from_slice(&data_identifier.to_be_bytes());
         out[DID_LEN..].copy_from_slice(data);

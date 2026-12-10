@@ -61,6 +61,10 @@ impl UdsService for x10_DiagnosticSessionControl {
 
     type Request<'a> = x10_DiagnosticSessionControlRequest;
     type Response<'a> = x10_DiagnosticSessionControlResponse;
+
+    fn matches_response(request: &Self::Request<'_>, response: &Self::Response<'_>) -> bool {
+        request.subfunction.parameter_value() == response.subfunction.parameter_value()
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -84,7 +88,9 @@ impl<'a> TryFrom<&'a [u8]> for x10_DiagnosticSessionControlRequest {
         if data.len() != Self::LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
-        Ok(Self { subfunction: UdsSubfunction::new(data[0]) })
+        Ok(Self {
+            subfunction: UdsSubfunction::new(data[0]),
+        })
     }
 }
 
@@ -143,7 +149,10 @@ impl SessionParameterRecord {
     }
 
     fn to_counts(duration: Duration, resolution_us: u64) -> u16 {
-        duration.as_ticks().div_ceil(resolution_us).min(u16::MAX as u64) as u16
+        duration
+            .as_ticks()
+            .div_ceil(resolution_us)
+            .min(u16::MAX as u64) as u16
     }
 }
 
@@ -160,7 +169,11 @@ impl x10_DiagnosticSessionControlResponse {
     pub const MAX_LEN: usize = Self::MIN_LEN + SessionParameterRecord::LEN;
 
     pub const fn encoded_len(&self) -> usize {
-        if self.session_parameter_record.is_some() { Self::MAX_LEN } else { Self::MIN_LEN }
+        if self.session_parameter_record.is_some() {
+            Self::MAX_LEN
+        } else {
+            Self::MIN_LEN
+        }
     }
 
     pub const fn diagnostic_session_type(&self) -> Option<DiagnosticSessionType> {
@@ -177,7 +190,10 @@ impl<'a> TryFrom<&'a [u8]> for x10_DiagnosticSessionControlResponse {
             Self::MAX_LEN => Some(SessionParameterRecord::decode(&data[1..])?),
             _ => return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT),
         };
-        Ok(Self { subfunction: UdsSubfunction::new(data[0]), session_parameter_record })
+        Ok(Self {
+            subfunction: UdsSubfunction::new(data[0]),
+            session_parameter_record,
+        })
     }
 }
 

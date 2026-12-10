@@ -1,6 +1,31 @@
-use commkit::{Direction, Message};
+use commkit::{Message, MessageBuffer};
 
 use crate::nrc::UdsNrc;
+use crate::positive_response_sid;
+use crate::services::x7F_NegativeResponse;
+
+pub(crate) enum ResponseEnvelope<'a> {
+    Positive(&'a [u8]),
+    Negative(UdsNrc),
+    Unmatched,
+    Malformed,
+}
+
+pub(crate) fn classify_response(sid: u8, pdu: &[u8]) -> ResponseEnvelope<'_> {
+    if pdu.starts_with(&[x7F_NegativeResponse::SID, sid]) {
+        return match x7F_NegativeResponse::try_from(&pdu[1..]) {
+            Ok(negative) => ResponseEnvelope::Negative(negative.nrc),
+            Err(_) => ResponseEnvelope::Malformed,
+        };
+    }
+    if let Some((&response_sid, payload)) = pdu.split_first()
+        && response_sid != x7F_NegativeResponse::SID
+        && response_sid == positive_response_sid(sid)
+    {
+        return ResponseEnvelope::Positive(payload);
+    }
+    ResponseEnvelope::Unmatched
+}
 
 pub struct UdsMessage<M: Message> {
     inner: M,
@@ -14,17 +39,23 @@ impl<M: Message> UdsMessage<M> {
         Ok(Self { inner })
     }
 
-    /// Writes `sid` followed by `payload` into `scratch` and wraps the result as `M`.
-    pub fn build(direction: Direction, sid: u8, payload: &[u8], scratch: &mut [u8]) -> Result<Self, UdsNrc> {
-        let len = 1 + payload.len();
-        if scratch.len() < len {
+    /// Builds directly in owned or borrowed message storage. Capacity errors leave
+    /// the existing payload intact; no scratch message or implicit truncation.
+    pub fn build(mut inner: M, sid: u8, payload: &[u8]) -> Result<Self, UdsNrc>
+    where
+        M: MessageBuffer,
+    {
+        let len = payload
+            .len()
+            .checked_add(1)
+            .ok_or(UdsNrc::RESPONSE_TOO_LONG)?;
+        if inner.capacity() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
         }
-
-        scratch[0] = sid;
-        scratch[1..len].copy_from_slice(payload);
-
-        Ok(Self { inner: M::new(direction, &scratch[..len]) })
+        inner.storage_mut()[0] = sid;
+        inner.storage_mut()[1..len].copy_from_slice(payload);
+        inner.set_len(len).map_err(|_| UdsNrc::RESPONSE_TOO_LONG)?;
+        Ok(Self { inner })
     }
 
     pub fn service_id(&self) -> u8 {

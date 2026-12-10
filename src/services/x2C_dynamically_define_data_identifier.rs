@@ -86,6 +86,11 @@ impl UdsService for x2C_DynamicallyDefineDataIdentifier {
 
     type Request<'a> = x2C_DynamicallyDefineDataIdentifierRequest<'a>;
     type Response<'a> = x2C_DynamicallyDefineDataIdentifierResponse;
+    fn matches_response(request: &Self::Request<'_>, response: &Self::Response<'_>) -> bool {
+        request.subfunction.parameter_value() == response.subfunction.parameter_value()
+            && request.dynamically_defined_data_identifier
+                == response.dynamically_defined_data_identifier
+    }
 }
 
 #[allow(non_camel_case_types)]
@@ -100,7 +105,11 @@ impl<'a> x2C_DynamicallyDefineDataIdentifierRequest<'a> {
     pub const MIN_LEN: usize = 1;
 
     pub const fn encoded_len(&self) -> usize {
-        let did_len = if self.dynamically_defined_data_identifier.is_some() { DID_LEN } else { 0 };
+        let did_len = if self.dynamically_defined_data_identifier.is_some() {
+            DID_LEN
+        } else {
+            0
+        };
         Self::MIN_LEN + did_len + self.definition_record.len()
     }
 
@@ -108,7 +117,9 @@ impl<'a> x2C_DynamicallyDefineDataIdentifierRequest<'a> {
         DefinitionType::from_u8(self.subfunction.parameter_value())
     }
 
-    pub fn source_data_definitions(&self) -> Option<impl Iterator<Item = SourceDataDefinition> + 'a> {
+    pub fn source_data_definitions(
+        &self,
+    ) -> Option<impl Iterator<Item = SourceDataDefinition> + 'a> {
         match self.definition_type() {
             Some(DefinitionType::DefineByIdentifier) => Some(
                 self.definition_record
@@ -133,7 +144,11 @@ impl<'a> x2C_DynamicallyDefineDataIdentifierRequest<'a> {
                 }
                 Some(fields.chunks_exact(format.fields_len()).map(move |chunk| {
                     let (memory_address, memory_size) = memory::decode_fields(format, chunk);
-                    MemoryAddressAndSize { address_and_length_format_identifier: format, memory_address, memory_size }
+                    MemoryAddressAndSize {
+                        address_and_length_format_identifier: format,
+                        memory_address,
+                        memory_size,
+                    }
                 }))
             }
             _ => None,
@@ -153,8 +168,16 @@ impl<'a> x2C_DynamicallyDefineDataIdentifierRequest<'a> {
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
         }
-        Self::encode_header(DefinitionType::DefineByIdentifier, suppress_positive_response, Some(dynamically_defined_data_identifier), buf);
-        for (chunk, definition) in buf[Self::MIN_LEN + DID_LEN..len].chunks_exact_mut(SourceDataDefinition::LEN).zip(definitions) {
+        Self::encode_header(
+            DefinitionType::DefineByIdentifier,
+            suppress_positive_response,
+            Some(dynamically_defined_data_identifier),
+            buf,
+        );
+        for (chunk, definition) in buf[Self::MIN_LEN + DID_LEN..len]
+            .chunks_exact_mut(SourceDataDefinition::LEN)
+            .zip(definitions)
+        {
             definition.encode(chunk)?;
         }
         Ok(len)
@@ -179,9 +202,17 @@ impl<'a> x2C_DynamicallyDefineDataIdentifierRequest<'a> {
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
         }
-        Self::encode_header(DefinitionType::DefineByMemoryAddress, suppress_positive_response, Some(dynamically_defined_data_identifier), buf);
+        Self::encode_header(
+            DefinitionType::DefineByMemoryAddress,
+            suppress_positive_response,
+            Some(dynamically_defined_data_identifier),
+            buf,
+        );
         buf[header_len - 1] = format.raw();
-        for (chunk, &(memory_address, memory_size)) in buf[header_len..len].chunks_exact_mut(format.fields_len()).zip(memory_ranges) {
+        for (chunk, &(memory_address, memory_size)) in buf[header_len..len]
+            .chunks_exact_mut(format.fields_len())
+            .zip(memory_ranges)
+        {
             memory::encode_fields(format, memory_address, memory_size, chunk)?;
         }
         Ok(len)
@@ -192,7 +223,12 @@ impl<'a> x2C_DynamicallyDefineDataIdentifierRequest<'a> {
         dynamically_defined_data_identifier: Option<u16>,
         buf: &mut [u8],
     ) -> Result<usize, UdsNrc> {
-        let len = Self::MIN_LEN + if dynamically_defined_data_identifier.is_some() { DID_LEN } else { 0 };
+        let len = Self::MIN_LEN
+            + if dynamically_defined_data_identifier.is_some() {
+                DID_LEN
+            } else {
+                0
+            };
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
         }
@@ -205,8 +241,14 @@ impl<'a> x2C_DynamicallyDefineDataIdentifierRequest<'a> {
         Ok(len)
     }
 
-    fn encode_header(definition_type: DefinitionType, suppress_positive_response: bool, did: Option<u16>, buf: &mut [u8]) {
-        buf[0] = UdsSubfunction::from_parts(definition_type.as_u8(), suppress_positive_response).raw();
+    fn encode_header(
+        definition_type: DefinitionType,
+        suppress_positive_response: bool,
+        did: Option<u16>,
+        buf: &mut [u8],
+    ) {
+        buf[0] =
+            UdsSubfunction::from_parts(definition_type.as_u8(), suppress_positive_response).raw();
         if let Some(did) = did {
             buf[1..1 + DID_LEN].copy_from_slice(&did.to_be_bytes());
         }
@@ -217,13 +259,17 @@ impl<'a> x2C_DynamicallyDefineDataIdentifierRequest<'a> {
         let has_did = self.dynamically_defined_data_identifier.is_some();
         match self.definition_type() {
             Some(DefinitionType::DefineByIdentifier) => {
-                if !has_did || record.is_empty() || !record.len().is_multiple_of(SourceDataDefinition::LEN) {
+                if !has_did
+                    || record.is_empty()
+                    || !record.len().is_multiple_of(SourceDataDefinition::LEN)
+                {
                     return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
                 }
             }
             Some(DefinitionType::DefineByMemoryAddress) => {
-                let (&raw, fields) =
-                    record.split_first().ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+                let (&raw, fields) = record
+                    .split_first()
+                    .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
                 if !has_did {
                     return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
                 }
@@ -235,12 +281,10 @@ impl<'a> x2C_DynamicallyDefineDataIdentifierRequest<'a> {
                     return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
                 }
             }
-            Some(DefinitionType::ClearDynamicallyDefinedDataIdentifier) => {
-                if !record.is_empty() {
-                    return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
-                }
+            Some(DefinitionType::ClearDynamicallyDefinedDataIdentifier) if !record.is_empty() => {
+                return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
             }
-            None => {}
+            Some(DefinitionType::ClearDynamicallyDefinedDataIdentifier) | None => {}
         }
         Ok(())
     }
@@ -250,17 +294,23 @@ impl<'a> TryFrom<&'a [u8]> for x2C_DynamicallyDefineDataIdentifierRequest<'a> {
     type Error = UdsNrc;
 
     fn try_from(data: &'a [u8]) -> Result<Self, UdsNrc> {
-        let (&subfunction, rest) =
-            data.split_first().ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        let (&subfunction, rest) = data
+            .split_first()
+            .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
         let subfunction = UdsSubfunction::new(subfunction);
 
-        let (dynamically_defined_data_identifier, definition_record) = match rest.split_first_chunk::<DID_LEN>() {
-            Some((did, record)) => (Some(u16::from_be_bytes(*did)), record),
-            None if rest.is_empty() => (None, rest),
-            None => return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT),
-        };
+        let (dynamically_defined_data_identifier, definition_record) =
+            match rest.split_first_chunk::<DID_LEN>() {
+                Some((did, record)) => (Some(u16::from_be_bytes(*did)), record),
+                None if rest.is_empty() => (None, rest),
+                None => return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT),
+            };
 
-        let request = Self { subfunction, dynamically_defined_data_identifier, definition_record };
+        let request = Self {
+            subfunction,
+            dynamically_defined_data_identifier,
+            definition_record,
+        };
         request.validate()?;
         Ok(request)
     }
@@ -304,7 +354,11 @@ impl x2C_DynamicallyDefineDataIdentifierResponse {
     pub const MAX_LEN: usize = Self::MIN_LEN + DID_LEN;
 
     pub const fn encoded_len(&self) -> usize {
-        if self.dynamically_defined_data_identifier.is_some() { Self::MAX_LEN } else { Self::MIN_LEN }
+        if self.dynamically_defined_data_identifier.is_some() {
+            Self::MAX_LEN
+        } else {
+            Self::MIN_LEN
+        }
     }
 
     pub const fn definition_type(&self) -> Option<DefinitionType> {
@@ -321,7 +375,10 @@ impl<'a> TryFrom<&'a [u8]> for x2C_DynamicallyDefineDataIdentifierResponse {
             Self::MAX_LEN => Some(u16::from_be_bytes([data[1], data[2]])),
             _ => return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT),
         };
-        Ok(Self { subfunction: UdsSubfunction::new(data[0]), dynamically_defined_data_identifier })
+        Ok(Self {
+            subfunction: UdsSubfunction::new(data[0]),
+            dynamically_defined_data_identifier,
+        })
     }
 }
 

@@ -1,6 +1,6 @@
 use commkit::{ByteTransfer, Bytes};
-use commkit_iso_14229_1::services::*;
-use commkit_iso_14229_1::{UdsMessage, UdsNrc, UdsService};
+use commkit_diag_iso_14229_1::services::*;
+use commkit_diag_iso_14229_1::{UdsMessage, UdsNrc, UdsService};
 #[test]
 fn uds_build_checks_real_message_capacity_and_supports_borrowed_storage() {
     let mut b = Bytes::<2>::new(&[9, 9]).unwrap();

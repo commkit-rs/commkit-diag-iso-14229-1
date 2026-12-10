@@ -1,5 +1,5 @@
 use commkit::Instant;
-use commkit_diagnostics::{DiagnosticChannel, ExchangeError, ExchangeOutcome};
+use commkit_diag::{DiagnosticChannel, ExchangeError, ExchangeOutcome};
 
 use crate::message::{ResponseEnvelope, classify_response};
 use crate::{UdsClient, UdsClientEvent, UdsNrc, UdsService, UdsServiceRequest};

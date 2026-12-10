@@ -1,6 +1,6 @@
 use crate::service::encode;
 use crate::{UdsNrc, UdsSendFn, UdsServer, UdsServerOutcome, UdsServerTable};
-use commkit_diagnostics::DiagnosticChannel;
+use commkit_diag::DiagnosticChannel;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UdsIoError<E> {

@@ -2,7 +2,7 @@ use crate::message::{ResponseEnvelope, classify_response};
 use crate::services::{x3E_TesterPresent, x3E_TesterPresentRequest};
 use crate::{UdsNrc, UdsService, UdsServiceRequest};
 use commkit::{Duration, Instant, TryTo};
-use commkit_diagnostics::Deadline;
+use commkit_diag::Deadline;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UdsClientConfig {

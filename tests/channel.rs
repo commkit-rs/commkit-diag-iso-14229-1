@@ -1,9 +1,9 @@
 use commkit::Instant;
-use commkit_diagnostics::{DiagnosticChannel, ExchangeError, Received};
-use commkit_iso_14229_1::services::{
+use commkit_diag::{DiagnosticChannel, ExchangeError, Received};
+use commkit_diag_iso_14229_1::services::{
     x3E_TesterPresent, x3E_TesterPresentRequest, x3E_TesterPresentResponse,
 };
-use commkit_iso_14229_1::{
+use commkit_diag_iso_14229_1::{
     HandlerResult, UdsClient, UdsExchangeEvent, UdsIoError, UdsNrc, UdsRequestContext,
     UdsRequestHandler, UdsResponse, UdsServerChannel, UdsServerOutcome,
 };
@@ -140,7 +140,7 @@ impl UdsRequestHandler<Vec<u8>, u8> for ApplicationHandler {
 #[test]
 fn server_dispatch_has_no_pending_state_and_application_owns_78_and_3e() {
     let table =
-        [&ApplicationHandler as &(dyn commkit_iso_14229_1::UdsServerEntry<Vec<u8>, u8> + Sync)];
+        [&ApplicationHandler as &(dyn commkit_diag_iso_14229_1::UdsServerEntry<Vec<u8>, u8> + Sync)];
     let servers = [
         UdsServerChannel::new(&table, 1),
         UdsServerChannel::new(&table, 2),
@@ -192,7 +192,7 @@ fn server_dispatch_has_no_pending_state_and_application_owns_78_and_3e() {
 #[test]
 fn failed_server_send_is_reported_and_does_not_create_hidden_operation_state() {
     let table =
-        [&ApplicationHandler as &(dyn commkit_iso_14229_1::UdsServerEntry<Vec<u8>, u8> + Sync)];
+        [&ApplicationHandler as &(dyn commkit_diag_iso_14229_1::UdsServerEntry<Vec<u8>, u8> + Sync)];
     let server = UdsServerChannel::new(&table, 2);
     let mut channel = Channel {
         reject_send: true,
@@ -291,7 +291,7 @@ fn tx_timeout_is_not_suppressed_response_success() {
 }
 #[test]
 fn raw_and_typed_clients_keep_suppressed_requests_open_for_negative_responses() {
-    use commkit_iso_14229_1::UdsClientEvent;
+    use commkit_diag_iso_14229_1::UdsClientEvent;
     let mut raw = UdsClient::new(Default::default());
     raw.send_request::<x3E_TesterPresent, _>(
         Instant::from_ticks(0),
@@ -339,7 +339,7 @@ fn raw_and_typed_clients_keep_suppressed_requests_open_for_negative_responses() 
 }
 #[test]
 fn malformed_matching_reply_is_terminal_in_both_apis() {
-    use commkit_iso_14229_1::UdsClientEvent;
+    use commkit_diag_iso_14229_1::UdsClientEvent;
     let mut raw = UdsClient::new(Default::default());
     raw.send_request::<x3E_TesterPresent, _>(
         Instant::from_ticks(0),
@@ -375,7 +375,7 @@ fn malformed_matching_reply_is_terminal_in_both_apis() {
 }
 #[test]
 fn wrong_transfer_data_echo_is_not_accepted_as_success() {
-    use commkit_iso_14229_1::services::{x36_TransferData, x36_TransferDataRequest};
+    use commkit_diag_iso_14229_1::services::{x36_TransferData, x36_TransferDataRequest};
     let mut client = UdsClient::new(Default::default());
     let mut channel = Channel {
         incoming: Some((2, &[0x76, 2])),

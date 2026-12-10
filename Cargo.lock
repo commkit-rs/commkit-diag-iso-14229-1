@@ -10,34 +10,34 @@ dependencies = [
 ]
 
 [[package]]
-name = "commkit-can"
+name = "commkit-link-can"
 version = "0.1.0"
 dependencies = [
  "commkit",
 ]
 
 [[package]]
-name = "commkit-diagnostics"
+name = "commkit-diag"
 version = "0.1.0"
 dependencies = [
  "commkit",
 ]
 
 [[package]]
-name = "commkit-iso-14229-1"
+name = "commkit-diag-iso-14229-1"
 version = "0.1.0"
 dependencies = [
  "commkit",
- "commkit-diagnostics",
- "commkit-iso-15765-2",
+ "commkit-diag",
+ "commkit-tp-iso-15765-2",
 ]
 
 [[package]]
-name = "commkit-iso-15765-2"
+name = "commkit-tp-iso-15765-2"
 version = "0.1.0"
 dependencies = [
  "commkit",
- "commkit-can",
+ "commkit-link-can",
 ]
 
 [[package]]

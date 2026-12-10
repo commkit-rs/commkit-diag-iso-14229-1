@@ -1,10 +1,10 @@
 use commkit::{Instant, Transport};
-use commkit_diagnostics::TransportChannel;
-use commkit_iso_14229_1::services::{
+use commkit_diag::TransportChannel;
+use commkit_diag_iso_14229_1::services::{
     x36_TransferData, x36_TransferDataRequest, x36_TransferDataResponse,
 };
-use commkit_iso_14229_1::*;
-use commkit_iso_15765_2::IsoTpTransport;
+use commkit_diag_iso_14229_1::*;
+use commkit_tp_iso_15765_2::IsoTpTransport;
 struct Transfer;
 impl UdsRequestHandler<usize, ()> for Transfer {
     type Service = x36_TransferData;

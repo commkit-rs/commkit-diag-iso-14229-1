@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::nrc::UdsNrc;
 use crate::service::{UdsService, UdsServiceRequest, UdsServiceResponse};
 use crate::subfunction::UdsSubfunction;
@@ -60,6 +58,7 @@ pub const fn data_identifier_to_periodic_data_identifier(data_identifier: u16) -
 pub struct x2A_ReadDataByPeriodicIdentifier;
 
 impl UdsService for x2A_ReadDataByPeriodicIdentifier {
+    crate::service::service_conversions!();
     const SID: u8 = 0x2A;
 
     type Request<'a> = x2A_ReadDataByPeriodicIdentifierRequest<'a>;
@@ -120,10 +119,10 @@ impl<'a> TryFrom<&'a [u8]> for x2A_ReadDataByPeriodicIdentifierRequest<'a> {
     }
 }
 
-impl TryTo for x2A_ReadDataByPeriodicIdentifierRequest<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x2A_ReadDataByPeriodicIdentifierRequest<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x2A_ReadDataByPeriodicIdentifierRequest<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         if !self.has_valid_length() {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
@@ -162,10 +161,10 @@ impl<'a> TryFrom<&'a [u8]> for x2A_ReadDataByPeriodicIdentifierResponse {
     }
 }
 
-impl TryTo for x2A_ReadDataByPeriodicIdentifierResponse {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x2A_ReadDataByPeriodicIdentifierResponse);
 
-    fn try_to(&self, _buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x2A_ReadDataByPeriodicIdentifierResponse {
+    fn encode_into(&self, _buf: &mut [u8]) -> Result<usize, UdsNrc> {
         Ok(Self::LEN)
     }
 }
@@ -205,10 +204,10 @@ impl<'a> TryFrom<&'a [u8]> for x2A_PeriodicDataResponse<'a> {
     }
 }
 
-impl TryTo for x2A_PeriodicDataResponse<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x2A_PeriodicDataResponse<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x2A_PeriodicDataResponse<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         if self.data_record.is_empty() {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }

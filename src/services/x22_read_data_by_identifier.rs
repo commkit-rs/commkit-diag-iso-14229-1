@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::nrc::UdsNrc;
 use crate::service::{UdsService, UdsServiceRequest, UdsServiceResponse};
 use crate::subfunction::UdsSubfunction;
@@ -40,6 +38,7 @@ impl x22_ReadDataByIdentifier {
 }
 
 impl UdsService for x22_ReadDataByIdentifier {
+    crate::service::service_conversions!();
     const SID: u8 = 0x22;
 
     type Request<'a> = x22_ReadDataByIdentifierRequest<'a>;
@@ -106,10 +105,10 @@ impl<'a> TryFrom<&'a [u8]> for x22_ReadDataByIdentifierRequest<'a> {
     }
 }
 
-impl TryTo for x22_ReadDataByIdentifierRequest<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x22_ReadDataByIdentifierRequest<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x22_ReadDataByIdentifierRequest<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
@@ -175,10 +174,10 @@ impl<'a> TryFrom<&'a [u8]> for x22_ReadDataByIdentifierResponse<'a> {
     }
 }
 
-impl TryTo for x22_ReadDataByIdentifierResponse<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x22_ReadDataByIdentifierResponse<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x22_ReadDataByIdentifierResponse<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);

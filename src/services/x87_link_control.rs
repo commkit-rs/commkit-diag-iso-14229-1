@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::nrc::UdsNrc;
 use crate::service::{UdsService, UdsServiceRequest, UdsServiceResponse};
 use crate::subfunction::UdsSubfunction;
@@ -100,6 +98,7 @@ impl LinkControlModeIdentifier {
 pub struct x87_LinkControl;
 
 impl UdsService for x87_LinkControl {
+    crate::service::service_conversions!();
     const SID: u8 = 0x87;
 
     type Request<'a> = x87_LinkControlRequest<'a>;
@@ -167,10 +166,10 @@ impl<'a> TryFrom<&'a [u8]> for x87_LinkControlRequest<'a> {
     }
 }
 
-impl TryTo for x87_LinkControlRequest<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x87_LinkControlRequest<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x87_LinkControlRequest<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
@@ -214,10 +213,10 @@ impl<'a> TryFrom<&'a [u8]> for x87_LinkControlResponse {
     }
 }
 
-impl TryTo for x87_LinkControlResponse {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x87_LinkControlResponse);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x87_LinkControlResponse {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         if buf.len() < Self::LEN {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
         }

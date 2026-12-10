@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::nrc::UdsNrc;
 use crate::service::{UdsService, UdsServiceRequest, UdsServiceResponse};
 use crate::subfunction::UdsSubfunction;
@@ -20,6 +18,7 @@ use crate::subfunction::UdsSubfunction;
 pub struct x14_ClearDiagnosticInformation;
 
 impl UdsService for x14_ClearDiagnosticInformation {
+    crate::service::service_conversions!();
     const SID: u8 = 0x14;
 
     type Request<'a> = x14_ClearDiagnosticInformationRequest;
@@ -56,10 +55,10 @@ impl<'a> TryFrom<&'a [u8]> for x14_ClearDiagnosticInformationRequest {
     }
 }
 
-impl TryTo for x14_ClearDiagnosticInformationRequest {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x14_ClearDiagnosticInformationRequest);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x14_ClearDiagnosticInformationRequest {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         if self.group_of_dtc > Self::ALL_GROUPS {
             return Err(UdsNrc::REQUEST_OUT_OF_RANGE);
         }
@@ -96,10 +95,10 @@ impl<'a> TryFrom<&'a [u8]> for x14_ClearDiagnosticInformationResponse {
     }
 }
 
-impl TryTo for x14_ClearDiagnosticInformationResponse {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x14_ClearDiagnosticInformationResponse);
 
-    fn try_to(&self, _buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x14_ClearDiagnosticInformationResponse {
+    fn encode_into(&self, _buf: &mut [u8]) -> Result<usize, UdsNrc> {
         Ok(Self::LEN)
     }
 }

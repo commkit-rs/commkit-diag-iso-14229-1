@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::memory::MemoryAddressAndSize;
 use crate::nrc::UdsNrc;
 use crate::service::{UdsService, UdsServiceRequest, UdsServiceResponse};
@@ -22,6 +20,7 @@ use crate::subfunction::UdsSubfunction;
 pub struct x3D_WriteMemoryByAddress;
 
 impl UdsService for x3D_WriteMemoryByAddress {
+    crate::service::service_conversions!();
     const SID: u8 = 0x3D;
 
     type Request<'a> = x3D_WriteMemoryByAddressRequest<'a>;
@@ -77,10 +76,10 @@ impl<'a> TryFrom<&'a [u8]> for x3D_WriteMemoryByAddressRequest<'a> {
     }
 }
 
-impl TryTo for x3D_WriteMemoryByAddressRequest<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x3D_WriteMemoryByAddressRequest<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x3D_WriteMemoryByAddressRequest<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         self.validate()?;
         let len = self.encoded_len();
         if buf.len() < len {
@@ -124,10 +123,10 @@ impl<'a> TryFrom<&'a [u8]> for x3D_WriteMemoryByAddressResponse {
     }
 }
 
-impl TryTo for x3D_WriteMemoryByAddressResponse {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x3D_WriteMemoryByAddressResponse);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x3D_WriteMemoryByAddressResponse {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         self.memory.encode(buf)
     }
 }

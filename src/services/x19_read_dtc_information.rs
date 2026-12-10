@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use core::marker::PhantomData;
 use core::mem::discriminant;
 
@@ -805,6 +803,7 @@ impl ReportParameters {
 pub struct x19_ReadDtcInformation;
 
 impl UdsService for x19_ReadDtcInformation {
+    crate::service::service_conversions!();
     const SID: u8 = 0x19;
 
     type Request<'a> = x19_ReadDtcInformationRequest;
@@ -935,10 +934,10 @@ impl<'a> TryFrom<&'a [u8]> for x19_ReadDtcInformationRequest {
     }
 }
 
-impl TryTo for x19_ReadDtcInformationRequest {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x19_ReadDtcInformationRequest);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x19_ReadDtcInformationRequest {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let report_type = self
             .report_type()
             .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
@@ -1402,10 +1401,10 @@ impl<'a> TryFrom<&'a [u8]> for x19_ReadDtcInformationResponse<'a> {
     }
 }
 
-impl TryTo for x19_ReadDtcInformationResponse<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x19_ReadDtcInformationResponse<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x19_ReadDtcInformationResponse<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let report_type = self
             .report_type()
             .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;

@@ -2,7 +2,6 @@ use crate::{
     DataFormatIdentifier, MaxNumberOfBlockLength, MemoryAddressAndSize, UdsNrc, UdsServiceRequest,
     UdsServiceResponse, UdsSubfunction,
 };
-use commkit::TryTo;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TransferRequest {
@@ -47,10 +46,10 @@ impl<'a> TryFrom<&'a [u8]> for TransferRequest {
     }
 }
 
-impl TryTo for TransferRequest {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(TransferRequest);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl TransferRequest {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
@@ -97,10 +96,10 @@ impl<'a> TryFrom<&'a [u8]> for TransferResponse {
     }
 }
 
-impl TryTo for TransferResponse {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(TransferResponse);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl TransferResponse {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         self.max_number_of_block_length.encode(buf)
     }
 }

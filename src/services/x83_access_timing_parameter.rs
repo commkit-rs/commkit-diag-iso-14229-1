@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::nrc::UdsNrc;
 use crate::service::{UdsService, UdsServiceRequest, UdsServiceResponse};
 use crate::subfunction::UdsSubfunction;
@@ -60,6 +58,7 @@ impl TimingParameterAccessType {
 pub struct x83_AccessTimingParameter;
 
 impl UdsService for x83_AccessTimingParameter {
+    crate::service::service_conversions!();
     const SID: u8 = 0x83;
 
     type Request<'a> = x83_AccessTimingParameterRequest<'a>;
@@ -102,10 +101,10 @@ impl<'a> TryFrom<&'a [u8]> for x83_AccessTimingParameterRequest<'a> {
     }
 }
 
-impl TryTo for x83_AccessTimingParameterRequest<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x83_AccessTimingParameterRequest<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x83_AccessTimingParameterRequest<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
@@ -155,10 +154,10 @@ impl<'a> TryFrom<&'a [u8]> for x83_AccessTimingParameterResponse<'a> {
     }
 }
 
-impl TryTo for x83_AccessTimingParameterResponse<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x83_AccessTimingParameterResponse<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x83_AccessTimingParameterResponse<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);

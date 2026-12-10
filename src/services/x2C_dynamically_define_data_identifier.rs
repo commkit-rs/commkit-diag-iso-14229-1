@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::memory::{self, AddressAndLengthFormatIdentifier, MemoryAddressAndSize};
 use crate::nrc::UdsNrc;
 use crate::service::{UdsService, UdsServiceRequest, UdsServiceResponse};
@@ -82,6 +80,7 @@ impl SourceDataDefinition {
 pub struct x2C_DynamicallyDefineDataIdentifier;
 
 impl UdsService for x2C_DynamicallyDefineDataIdentifier {
+    crate::service::service_conversions!();
     const SID: u8 = 0x2C;
 
     type Request<'a> = x2C_DynamicallyDefineDataIdentifierRequest<'a>;
@@ -316,10 +315,10 @@ impl<'a> TryFrom<&'a [u8]> for x2C_DynamicallyDefineDataIdentifierRequest<'a> {
     }
 }
 
-impl TryTo for x2C_DynamicallyDefineDataIdentifierRequest<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x2C_DynamicallyDefineDataIdentifierRequest<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x2C_DynamicallyDefineDataIdentifierRequest<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         self.validate()?;
         let len = self.encoded_len();
         if buf.len() < len {
@@ -382,10 +381,10 @@ impl<'a> TryFrom<&'a [u8]> for x2C_DynamicallyDefineDataIdentifierResponse {
     }
 }
 
-impl TryTo for x2C_DynamicallyDefineDataIdentifierResponse {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x2C_DynamicallyDefineDataIdentifierResponse);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x2C_DynamicallyDefineDataIdentifierResponse {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);

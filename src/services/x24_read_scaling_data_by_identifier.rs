@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::nrc::UdsNrc;
 use crate::service::{UdsService, UdsServiceRequest, UdsServiceResponse};
 use crate::subfunction::UdsSubfunction;
@@ -116,6 +114,7 @@ pub struct ScalingEntry<'a> {
 pub struct x24_ReadScalingDataByIdentifier;
 
 impl UdsService for x24_ReadScalingDataByIdentifier {
+    crate::service::service_conversions!();
     const SID: u8 = 0x24;
 
     type Request<'a> = x24_ReadScalingDataByIdentifierRequest;
@@ -148,10 +147,10 @@ impl<'a> TryFrom<&'a [u8]> for x24_ReadScalingDataByIdentifierRequest {
     }
 }
 
-impl TryTo for x24_ReadScalingDataByIdentifierRequest {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x24_ReadScalingDataByIdentifierRequest);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x24_ReadScalingDataByIdentifierRequest {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         if buf.len() < Self::LEN {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
         }
@@ -211,10 +210,10 @@ impl<'a> TryFrom<&'a [u8]> for x24_ReadScalingDataByIdentifierResponse<'a> {
     }
 }
 
-impl TryTo for x24_ReadScalingDataByIdentifierResponse<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x24_ReadScalingDataByIdentifierResponse<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x24_ReadScalingDataByIdentifierResponse<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         if self.scaling_record.is_empty() {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }

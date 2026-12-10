@@ -83,8 +83,11 @@ impl UdsClient {
             return Err(UdsStartError::Busy);
         }
         let len = S::request_to(&request, tx).map_err(UdsStartError::Encode)?;
+        let pdu = tx
+            .get(..len)
+            .ok_or(UdsStartError::Encode(UdsNrc::RESPONSE_TOO_LONG))?;
         channel
-            .send(destination, &tx[..len])
+            .send(destination, pdu)
             .map_err(UdsStartError::Transport)?;
         let suppressed = request
             .get_subfunction()

@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::nrc::UdsNrc;
 use crate::service::{UdsService, UdsServiceRequest, UdsServiceResponse};
 use crate::subfunction::UdsSubfunction;
@@ -20,6 +18,7 @@ use crate::subfunction::UdsSubfunction;
 pub struct x37_RequestTransferExit;
 
 impl UdsService for x37_RequestTransferExit {
+    crate::service::service_conversions!();
     const SID: u8 = 0x37;
 
     type Request<'a> = x37_RequestTransferExitRequest<'a>;
@@ -52,10 +51,10 @@ impl<'a> TryFrom<&'a [u8]> for x37_RequestTransferExitRequest<'a> {
     }
 }
 
-impl TryTo for x37_RequestTransferExitRequest<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x37_RequestTransferExitRequest<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x37_RequestTransferExitRequest<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
@@ -93,10 +92,10 @@ impl<'a> TryFrom<&'a [u8]> for x37_RequestTransferExitResponse<'a> {
     }
 }
 
-impl TryTo for x37_RequestTransferExitResponse<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x37_RequestTransferExitResponse<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x37_RequestTransferExitResponse<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);

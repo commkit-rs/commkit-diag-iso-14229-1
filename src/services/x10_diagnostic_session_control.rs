@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use commkit::Duration;
 
 use crate::nrc::UdsNrc;
@@ -57,6 +55,7 @@ impl DiagnosticSessionType {
 pub struct x10_DiagnosticSessionControl;
 
 impl UdsService for x10_DiagnosticSessionControl {
+    crate::service::service_conversions!();
     const SID: u8 = 0x10;
 
     type Request<'a> = x10_DiagnosticSessionControlRequest;
@@ -94,10 +93,10 @@ impl<'a> TryFrom<&'a [u8]> for x10_DiagnosticSessionControlRequest {
     }
 }
 
-impl TryTo for x10_DiagnosticSessionControlRequest {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x10_DiagnosticSessionControlRequest);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x10_DiagnosticSessionControlRequest {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         if buf.len() < Self::LEN {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
         }
@@ -197,10 +196,10 @@ impl<'a> TryFrom<&'a [u8]> for x10_DiagnosticSessionControlResponse {
     }
 }
 
-impl TryTo for x10_DiagnosticSessionControlResponse {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x10_DiagnosticSessionControlResponse);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x10_DiagnosticSessionControlResponse {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);

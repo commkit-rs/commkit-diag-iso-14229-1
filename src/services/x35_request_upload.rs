@@ -17,6 +17,7 @@ use crate::UdsService;
 pub struct x35_RequestUpload;
 
 impl UdsService for x35_RequestUpload {
+    crate::service::service_conversions!();
     const SID: u8 = 0x35;
 
     type Request<'a> = x35_RequestUploadRequest;

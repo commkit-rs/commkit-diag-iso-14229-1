@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::memory::{self, DataFormatIdentifier, MAX_FIELD_LEN};
 use crate::nrc::UdsNrc;
 use crate::service::{UdsService, UdsServiceRequest, UdsServiceResponse};
@@ -219,6 +217,7 @@ impl FileOperation {
 pub struct x38_RequestFileTransfer;
 
 impl UdsService for x38_RequestFileTransfer {
+    crate::service::service_conversions!();
     const SID: u8 = 0x38;
 
     type Request<'a> = x38_RequestFileTransferRequest<'a>;
@@ -346,10 +345,10 @@ impl<'a> TryFrom<&'a [u8]> for x38_RequestFileTransferRequest<'a> {
     }
 }
 
-impl TryTo for x38_RequestFileTransferRequest<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x38_RequestFileTransferRequest<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x38_RequestFileTransferRequest<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let path_len = u16::try_from(self.file_path_and_name.len())
             .map_err(|_| UdsNrc::REQUEST_OUT_OF_RANGE)?;
         if path_len == 0 {
@@ -553,10 +552,10 @@ impl<'a> TryFrom<&'a [u8]> for x38_RequestFileTransferResponse {
     }
 }
 
-impl TryTo for x38_RequestFileTransferResponse {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x38_RequestFileTransferResponse);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x38_RequestFileTransferResponse {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);

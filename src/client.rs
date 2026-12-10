@@ -1,7 +1,8 @@
+use crate::UdsEncodeFn;
 use crate::message::{ResponseEnvelope, classify_response};
 use crate::services::{x3E_TesterPresent, x3E_TesterPresentRequest};
 use crate::{UdsNrc, UdsService, UdsServiceRequest};
-use commkit::{Duration, Instant, TryTo};
+use commkit::{Duration, Instant};
 use commkit_diag::Deadline;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -93,12 +94,12 @@ impl UdsClient {
         send: &mut F,
     ) -> Result<(), UdsClientError>
     where
-        F: FnMut(u8, &dyn TryTo<Error = UdsNrc>) -> Result<(), UdsNrc>,
+        F: FnMut(&UdsEncodeFn<'_>) -> Result<(), UdsNrc>,
     {
         if self.is_busy() {
             return Err(UdsClientError::Busy);
         }
-        send(S::SID, request).map_err(UdsClientError::Send)?;
+        send(&|out| S::request_to(request, out)).map_err(UdsClientError::Send)?;
         let suppressed = request
             .get_subfunction()
             .is_some_and(|sf| sf.suppress_pos_rsp_msg_indication_bit());
@@ -209,7 +210,7 @@ impl UdsClient {
         send: &mut F,
     ) -> Result<Option<UdsClientEvent<'static>>, UdsClientError>
     where
-        F: FnMut(u8, &dyn TryTo<Error = UdsNrc>) -> Result<(), UdsNrc>,
+        F: FnMut(&UdsEncodeFn<'_>) -> Result<(), UdsNrc>,
     {
         if let Some(event) = self.timeout_event(now) {
             return Ok(Some(event));

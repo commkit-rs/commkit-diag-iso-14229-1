@@ -17,6 +17,7 @@ use crate::UdsService;
 pub struct x34_RequestDownload;
 
 impl UdsService for x34_RequestDownload {
+    crate::service::service_conversions!();
     const SID: u8 = 0x34;
 
     type Request<'a> = x34_RequestDownloadRequest;

@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::memory::MemoryAddressAndSize;
 use crate::nrc::UdsNrc;
 use crate::service::{UdsService, UdsServiceRequest, UdsServiceResponse};
@@ -21,6 +19,7 @@ use crate::subfunction::UdsSubfunction;
 pub struct x23_ReadMemoryByAddress;
 
 impl UdsService for x23_ReadMemoryByAddress {
+    crate::service::service_conversions!();
     const SID: u8 = 0x23;
 
     type Request<'a> = x23_ReadMemoryByAddressRequest;
@@ -56,10 +55,10 @@ impl<'a> TryFrom<&'a [u8]> for x23_ReadMemoryByAddressRequest {
     }
 }
 
-impl TryTo for x23_ReadMemoryByAddressRequest {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x23_ReadMemoryByAddressRequest);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x23_ReadMemoryByAddressRequest {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         self.memory.encode(buf)
     }
 }
@@ -95,10 +94,10 @@ impl<'a> TryFrom<&'a [u8]> for x23_ReadMemoryByAddressResponse<'a> {
     }
 }
 
-impl TryTo for x23_ReadMemoryByAddressResponse<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x23_ReadMemoryByAddressResponse<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x23_ReadMemoryByAddressResponse<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if len < Self::MIN_LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);

@@ -1,4 +1,4 @@
-use crate::service::encode;
+use crate::UdsEncodeFn;
 use crate::{UdsNrc, UdsSendFn, UdsServer, UdsServerOutcome, UdsServerTable};
 use commkit_diag::DiagnosticChannel;
 
@@ -43,9 +43,10 @@ impl<'t, C, Caller> UdsServerChannel<'t, C, Caller> {
             return Ok(Some(UdsServerOutcome::Ignored));
         };
         let mut send_error = None;
-        let mut send = |sid, payload: &dyn commkit::TryTo<Error = UdsNrc>| {
-            let len = encode(sid, payload, tx)?;
-            channel.send(&destination, &tx[..len]).map_err(|error| {
+        let mut send = |encode: &UdsEncodeFn<'_>| {
+            let len = encode(tx)?;
+            let pdu = tx.get(..len).ok_or(UdsNrc::RESPONSE_TOO_LONG)?;
+            channel.send(&destination, pdu).map_err(|error| {
                 send_error = Some(error);
                 UdsNrc::GENERAL_REJECT
             })

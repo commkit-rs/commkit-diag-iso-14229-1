@@ -1,8 +1,10 @@
+use crate::UdsEncodeFn;
 use crate::services::x7F_NegativeResponse;
 use crate::{UDS_PROTOCOL_POSITIVE_RESPONSE_SID_OFFSET, UdsNrc, UdsService, UdsServiceRequest};
-use commkit::TryTo;
 
-pub type UdsSendFn<'s> = dyn FnMut(u8, &dyn TryTo<Error = UdsNrc>) -> Result<(), UdsNrc> + 's;
+/// Called synchronously with a writer for a complete PDU (including the SID).
+/// Invoke that writer on your TX buffer, then enqueue the initialized prefix.
+pub type UdsSendFn<'s> = dyn FnMut(&UdsEncodeFn<'_>) -> Result<(), UdsNrc> + 's;
 pub type UdsServerTable<'t, C, Caller> = [&'t (dyn UdsServerEntry<C, Caller> + Sync)];
 
 pub struct UdsRequestContext<'a, Caller> {
@@ -73,7 +75,7 @@ impl<C, Caller, H: UdsRequestHandler<C, Caller>> UdsServerEntry<C, Caller> for H
             .is_some_and(|sf| sf.suppress_pos_rsp_msg_indication_bit());
         match self.request_handle(ctx, source, request) {
             HandlerResult::Positive(response) if !suppress => {
-                send(positive_response_sid(H::Service::SID), &response)?;
+                send(&|out| H::Service::response_to(&response, out))?;
                 Ok(DispatchResult::PositiveSent)
             }
             HandlerResult::Positive(_) => Ok(DispatchResult::PositiveSuppressed),
@@ -110,7 +112,7 @@ impl<'t, C, Caller> UdsServer<'t, C, Caller> {
         send: &mut F,
     ) -> Result<UdsServerOutcome, UdsNrc>
     where
-        F: FnMut(u8, &dyn TryTo<Error = UdsNrc>) -> Result<(), UdsNrc>,
+        F: FnMut(&UdsEncodeFn<'_>) -> Result<(), UdsNrc>,
     {
         let Some((&sid, payload)) = request.split_first() else {
             return Ok(UdsServerOutcome::Ignored);
@@ -137,15 +139,22 @@ fn finish_negative<F>(
     send: &mut F,
 ) -> Result<UdsServerOutcome, UdsNrc>
 where
-    F: FnMut(u8, &dyn TryTo<Error = UdsNrc>) -> Result<(), UdsNrc>,
+    F: FnMut(&UdsEncodeFn<'_>) -> Result<(), UdsNrc>,
 {
     if functional && matches!(nrc.raw(), 0x11 | 0x12 | 0x31 | 0x7e | 0x7f) {
         return Ok(UdsServerOutcome::NegativeSuppressed(nrc));
     }
-    send(
-        x7F_NegativeResponse::SID,
-        &x7F_NegativeResponse::new(sid, nrc),
-    )?;
+    send(&|out| {
+        crate::service::encode(
+            x7F_NegativeResponse::SID,
+            &|body| {
+                let payload = x7F_NegativeResponse::new(sid, nrc);
+                let encoded: crate::Encoded<'_> = (&payload, body).try_into()?;
+                Ok(encoded.len())
+            },
+            out,
+        )
+    })?;
     Ok(UdsServerOutcome::NegativeSent(nrc))
 }
 pub const fn positive_response_sid(request_sid: u8) -> u8 {

@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use commkit::Duration;
 
 use crate::nrc::UdsNrc;
@@ -60,6 +58,7 @@ impl ResetType {
 pub struct x11_EcuReset;
 
 impl UdsService for x11_EcuReset {
+    crate::service::service_conversions!();
     const SID: u8 = 0x11;
 
     type Request<'a> = x11_EcuResetRequest;
@@ -97,10 +96,10 @@ impl<'a> TryFrom<&'a [u8]> for x11_EcuResetRequest {
     }
 }
 
-impl TryTo for x11_EcuResetRequest {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x11_EcuResetRequest);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x11_EcuResetRequest {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         if buf.len() < Self::LEN {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
         }
@@ -183,10 +182,10 @@ impl<'a> TryFrom<&'a [u8]> for x11_EcuResetResponse {
     }
 }
 
-impl TryTo for x11_EcuResetResponse {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x11_EcuResetResponse);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x11_EcuResetResponse {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);

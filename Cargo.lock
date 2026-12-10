@@ -10,13 +10,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "commkit-link-can"
-version = "0.1.0"
-dependencies = [
- "commkit",
-]
-
-[[package]]
 name = "commkit-diag"
 version = "0.1.0"
 dependencies = [
@@ -30,6 +23,13 @@ dependencies = [
  "commkit",
  "commkit-diag",
  "commkit-tp-iso-15765-2",
+]
+
+[[package]]
+name = "commkit-link-can"
+version = "0.1.0"
+dependencies = [
+ "commkit",
 ]
 
 [[package]]

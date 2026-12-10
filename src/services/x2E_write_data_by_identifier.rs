@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::nrc::UdsNrc;
 use crate::service::{UdsService, UdsServiceRequest, UdsServiceResponse};
 use crate::subfunction::UdsSubfunction;
@@ -23,6 +21,7 @@ const DID_LEN: usize = 2;
 pub struct x2E_WriteDataByIdentifier;
 
 impl UdsService for x2E_WriteDataByIdentifier {
+    crate::service::service_conversions!();
     const SID: u8 = 0x2E;
 
     type Request<'a> = x2E_WriteDataByIdentifierRequest<'a>;
@@ -61,10 +60,10 @@ impl<'a> TryFrom<&'a [u8]> for x2E_WriteDataByIdentifierRequest<'a> {
     }
 }
 
-impl TryTo for x2E_WriteDataByIdentifierRequest<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x2E_WriteDataByIdentifierRequest<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x2E_WriteDataByIdentifierRequest<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         if self.data_record.is_empty() {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }
@@ -107,10 +106,10 @@ impl<'a> TryFrom<&'a [u8]> for x2E_WriteDataByIdentifierResponse {
     }
 }
 
-impl TryTo for x2E_WriteDataByIdentifierResponse {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x2E_WriteDataByIdentifierResponse);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x2E_WriteDataByIdentifierResponse {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         if buf.len() < Self::LEN {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
         }

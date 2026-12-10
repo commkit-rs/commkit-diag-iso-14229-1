@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::nrc::UdsNrc;
 use crate::service::{UdsService, UdsServiceRequest, UdsServiceResponse};
 use crate::subfunction::UdsSubfunction;
@@ -55,6 +53,7 @@ impl InputOutputControlParameter {
 pub struct x2F_InputOutputControlByIdentifier;
 
 impl UdsService for x2F_InputOutputControlByIdentifier {
+    crate::service::service_conversions!();
     const SID: u8 = 0x2F;
 
     type Request<'a> = x2F_InputOutputControlByIdentifierRequest<'a>;
@@ -133,10 +132,10 @@ impl<'a> TryFrom<&'a [u8]> for x2F_InputOutputControlByIdentifierRequest<'a> {
     }
 }
 
-impl TryTo for x2F_InputOutputControlByIdentifierRequest<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x2F_InputOutputControlByIdentifierRequest<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x2F_InputOutputControlByIdentifierRequest<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
@@ -189,10 +188,10 @@ impl<'a> TryFrom<&'a [u8]> for x2F_InputOutputControlByIdentifierResponse<'a> {
     }
 }
 
-impl TryTo for x2F_InputOutputControlByIdentifierResponse<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x2F_InputOutputControlByIdentifierResponse<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x2F_InputOutputControlByIdentifierResponse<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);

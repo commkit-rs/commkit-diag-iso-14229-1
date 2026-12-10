@@ -2,6 +2,7 @@
 
 mod channel;
 mod client;
+mod encoding;
 mod exchange;
 mod memory;
 mod message;
@@ -16,6 +17,7 @@ pub mod services;
 
 pub use channel::{UdsIoError, UdsServerChannel};
 pub use client::{UdsClient, UdsClientConfig, UdsClientError, UdsClientEvent};
+pub use encoding::Encoded;
 pub use exchange::{UdsExchange, UdsExchangeEvent, UdsOutcome, UdsResponse, UdsStartError};
 pub use memory::{
     AddressAndLengthFormatIdentifier, DataFormatIdentifier, LengthFormatIdentifier,
@@ -27,7 +29,7 @@ pub use server::{
     DispatchResult, HandlerResult, UdsRequestContext, UdsRequestHandler, UdsSendFn, UdsServer,
     UdsServerEntry, UdsServerOutcome, UdsServerTable, positive_response_sid,
 };
-pub use service::{UdsService, UdsServiceRequest, UdsServiceResponse};
+pub use service::{UdsEncodeFn, UdsService, UdsServiceRequest, UdsServiceResponse};
 pub use sid::UdsSid;
 pub use subfunction::UdsSubfunction;
 

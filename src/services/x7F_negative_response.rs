@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::nrc::UdsNrc;
 use crate::service::UdsServiceResponse;
 
@@ -45,10 +43,10 @@ impl<'a> TryFrom<&'a [u8]> for x7F_NegativeResponse {
     }
 }
 
-impl TryTo for x7F_NegativeResponse {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x7F_NegativeResponse);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x7F_NegativeResponse {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         if self.nrc == UdsNrc::POSITIVE_RESPONSE {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
         }

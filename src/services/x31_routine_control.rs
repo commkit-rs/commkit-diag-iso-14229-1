@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::nrc::UdsNrc;
 use crate::service::{UdsService, UdsServiceRequest, UdsServiceResponse};
 use crate::subfunction::UdsSubfunction;
@@ -51,6 +49,7 @@ impl RoutineControlType {
 pub struct x31_RoutineControl;
 
 impl UdsService for x31_RoutineControl {
+    crate::service::service_conversions!();
     const SID: u8 = 0x31;
 
     type Request<'a> = x31_RoutineControlRequest<'a>;
@@ -96,10 +95,10 @@ impl<'a> TryFrom<&'a [u8]> for x31_RoutineControlRequest<'a> {
     }
 }
 
-impl TryTo for x31_RoutineControlRequest<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x31_RoutineControlRequest<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x31_RoutineControlRequest<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
@@ -161,10 +160,10 @@ impl<'a> TryFrom<&'a [u8]> for x31_RoutineControlResponse<'a> {
     }
 }
 
-impl TryTo for x31_RoutineControlResponse<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x31_RoutineControlResponse<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x31_RoutineControlResponse<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);

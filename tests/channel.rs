@@ -140,7 +140,8 @@ impl UdsRequestHandler<Vec<u8>, u8> for ApplicationHandler {
 #[test]
 fn server_dispatch_has_no_pending_state_and_application_owns_78_and_3e() {
     let table =
-        [&ApplicationHandler as &(dyn commkit_diag_iso_14229_1::UdsServerEntry<Vec<u8>, u8> + Sync)];
+        [&ApplicationHandler
+            as &(dyn commkit_diag_iso_14229_1::UdsServerEntry<Vec<u8>, u8> + Sync)];
     let servers = [
         UdsServerChannel::new(&table, 1),
         UdsServerChannel::new(&table, 2),
@@ -192,7 +193,8 @@ fn server_dispatch_has_no_pending_state_and_application_owns_78_and_3e() {
 #[test]
 fn failed_server_send_is_reported_and_does_not_create_hidden_operation_state() {
     let table =
-        [&ApplicationHandler as &(dyn commkit_diag_iso_14229_1::UdsServerEntry<Vec<u8>, u8> + Sync)];
+        [&ApplicationHandler
+            as &(dyn commkit_diag_iso_14229_1::UdsServerEntry<Vec<u8>, u8> + Sync)];
     let server = UdsServerChannel::new(&table, 2);
     let mut channel = Channel {
         reject_send: true,
@@ -296,7 +298,7 @@ fn raw_and_typed_clients_keep_suppressed_requests_open_for_negative_responses() 
     raw.send_request::<x3E_TesterPresent, _>(
         Instant::from_ticks(0),
         &x3E_TesterPresentRequest::new(true),
-        &mut |_, _| Ok(()),
+        &mut |_| Ok(()),
     )
     .unwrap();
     assert!(raw.is_busy());
@@ -311,7 +313,7 @@ fn raw_and_typed_clients_keep_suppressed_requests_open_for_negative_responses() 
     raw.send_request::<x3E_TesterPresent, _>(
         Instant::from_ticks(2),
         &x3E_TesterPresentRequest::new(true),
-        &mut |_, _| Ok(()),
+        &mut |_| Ok(()),
     )
     .unwrap();
     raw.request_tx_done(Instant::from_ticks(2));
@@ -320,19 +322,19 @@ fn raw_and_typed_clients_keep_suppressed_requests_open_for_negative_responses() 
         UdsClientEvent::ResponsePending { request_sid: 0x3e }
     );
     assert_eq!(
-        raw.poll(Instant::from_ticks(5_500_003), &mut |_, _| Ok(()))
+        raw.poll(Instant::from_ticks(5_500_003), &mut |_| Ok(()))
             .unwrap(),
         Some(UdsClientEvent::Timeout { request_sid: 0x3e })
     );
     raw.send_request::<x3E_TesterPresent, _>(
         Instant::from_ticks(6_000_000),
         &x3E_TesterPresentRequest::new(true),
-        &mut |_, _| Ok(()),
+        &mut |_| Ok(()),
     )
     .unwrap();
     raw.request_tx_done(Instant::from_ticks(6_000_000));
     assert_eq!(
-        raw.poll(Instant::from_ticks(6_150_000), &mut |_, _| Ok(()))
+        raw.poll(Instant::from_ticks(6_150_000), &mut |_| Ok(()))
             .unwrap(),
         Some(UdsClientEvent::NoResponseExpected { request_sid: 0x3e })
     );
@@ -344,7 +346,7 @@ fn malformed_matching_reply_is_terminal_in_both_apis() {
     raw.send_request::<x3E_TesterPresent, _>(
         Instant::from_ticks(0),
         &x3E_TesterPresentRequest::new(false),
-        &mut |_, _| Ok(()),
+        &mut |_| Ok(()),
     )
     .unwrap();
     raw.request_tx_done(Instant::from_ticks(0));
@@ -430,4 +432,39 @@ fn channel_keep_alive_is_a_normal_exchange_with_tx_completion_and_negative_repli
         ))))
     );
     assert_eq!(channel.sent, vec![(1, vec![0x3e, 0x80])]);
+}
+
+#[test]
+fn raw_callbacks_write_complete_pdus_into_caller_storage() {
+    use commkit_diag_iso_14229_1::{UdsEncodeFn, UdsServer, UdsServerEntry};
+    let mut wire = Vec::new();
+    let mut send = |encode: &UdsEncodeFn<'_>| {
+        let mut buffer = [0; 8];
+        let len = encode(&mut buffer)?;
+        wire.push(buffer[..len].to_vec());
+        Ok(())
+    };
+    let mut client = UdsClient::new(Default::default());
+    client
+        .send_request::<x3E_TesterPresent, _>(
+            Instant::from_ticks(0),
+            &x3E_TesterPresentRequest::new(false),
+            &mut send,
+        )
+        .unwrap();
+    let table = [&ApplicationHandler as &(dyn UdsServerEntry<Vec<u8>, u8> + Sync)];
+    let server = UdsServer::new(&table);
+    let mut context = vec![];
+    server
+        .handle_request(&mut context, &[0x3e, 0], &3, false, &mut send)
+        .unwrap();
+    server
+        .handle_request(&mut context, &[0x22], &3, false, &mut send)
+        .unwrap();
+    assert_eq!(wire, [vec![0x3e, 0], vec![0x7e, 0], vec![0x7f, 0x22, 0x11]]);
+
+    let result = server.handle_request(&mut context, &[0x3e, 0], &3, false, &mut |encode| {
+        encode(&mut []).map(|_| ())
+    });
+    assert_eq!(result, Err(UdsNrc::RESPONSE_TOO_LONG));
 }

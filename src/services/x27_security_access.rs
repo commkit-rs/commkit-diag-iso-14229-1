@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::nrc::UdsNrc;
 use crate::service::{UdsService, UdsServiceRequest, UdsServiceResponse};
 use crate::subfunction::UdsSubfunction;
@@ -64,6 +62,7 @@ impl SecurityAccessType {
 pub struct x27_SecurityAccess;
 
 impl UdsService for x27_SecurityAccess {
+    crate::service::service_conversions!();
     const SID: u8 = 0x27;
 
     type Request<'a> = x27_SecurityAccessRequest<'a>;
@@ -118,10 +117,10 @@ impl<'a> TryFrom<&'a [u8]> for x27_SecurityAccessRequest<'a> {
     }
 }
 
-impl TryTo for x27_SecurityAccessRequest<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x27_SecurityAccessRequest<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x27_SecurityAccessRequest<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
@@ -176,10 +175,10 @@ impl<'a> TryFrom<&'a [u8]> for x27_SecurityAccessResponse<'a> {
     }
 }
 
-impl TryTo for x27_SecurityAccessResponse<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x27_SecurityAccessResponse<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x27_SecurityAccessResponse<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);

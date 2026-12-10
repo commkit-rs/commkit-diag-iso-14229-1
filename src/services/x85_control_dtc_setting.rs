@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::nrc::UdsNrc;
 use crate::service::{UdsService, UdsServiceRequest, UdsServiceResponse};
 use crate::subfunction::UdsSubfunction;
@@ -49,6 +47,7 @@ impl DtcSettingType {
 pub struct x85_ControlDtcSetting;
 
 impl UdsService for x85_ControlDtcSetting {
+    crate::service::service_conversions!();
     const SID: u8 = 0x85;
 
     type Request<'a> = x85_ControlDtcSettingRequest<'a>;
@@ -91,10 +90,10 @@ impl<'a> TryFrom<&'a [u8]> for x85_ControlDtcSettingRequest<'a> {
     }
 }
 
-impl TryTo for x85_ControlDtcSettingRequest<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x85_ControlDtcSettingRequest<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x85_ControlDtcSettingRequest<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
@@ -138,10 +137,10 @@ impl<'a> TryFrom<&'a [u8]> for x85_ControlDtcSettingResponse {
     }
 }
 
-impl TryTo for x85_ControlDtcSettingResponse {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x85_ControlDtcSettingResponse);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x85_ControlDtcSettingResponse {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         if buf.len() < Self::LEN {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
         }

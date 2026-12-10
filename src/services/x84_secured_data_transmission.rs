@@ -1,5 +1,3 @@
-use commkit::TryTo;
-
 use crate::nrc::UdsNrc;
 use crate::service::{UdsService, UdsServiceRequest, UdsServiceResponse};
 use crate::subfunction::UdsSubfunction;
@@ -18,6 +16,7 @@ use crate::subfunction::UdsSubfunction;
 pub struct x84_SecuredDataTransmission;
 
 impl UdsService for x84_SecuredDataTransmission {
+    crate::service::service_conversions!();
     const SID: u8 = 0x84;
 
     type Request<'a> = x84_SecuredDataTransmissionRequest<'a>;
@@ -55,10 +54,10 @@ impl<'a> TryFrom<&'a [u8]> for x84_SecuredDataTransmissionRequest<'a> {
     }
 }
 
-impl TryTo for x84_SecuredDataTransmissionRequest<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x84_SecuredDataTransmissionRequest<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x84_SecuredDataTransmissionRequest<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if len < Self::MIN_LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
@@ -104,10 +103,10 @@ impl<'a> TryFrom<&'a [u8]> for x84_SecuredDataTransmissionResponse<'a> {
     }
 }
 
-impl TryTo for x84_SecuredDataTransmissionResponse<'_> {
-    type Error = UdsNrc;
+crate::service::impl_payload_conversion!(x84_SecuredDataTransmissionResponse<'_>);
 
-    fn try_to(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
+impl x84_SecuredDataTransmissionResponse<'_> {
+    fn encode_into(&self, buf: &mut [u8]) -> Result<usize, UdsNrc> {
         let len = self.encoded_len();
         if len < Self::MIN_LEN {
             return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);

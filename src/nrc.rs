@@ -11,6 +11,10 @@ impl UdsNrc {
         self.0
     }
 
+    pub const fn suppress_for_functional(self) -> bool {
+        matches!(self.0, 0x11 | 0x12 | 0x31 | 0x7e | 0x7f)
+    }
+
     pub const fn is_response_pending(self) -> bool {
         self.0 == Self::REQUEST_CORRECTLY_RECEIVED_RESPONSE_PENDING.0
     }

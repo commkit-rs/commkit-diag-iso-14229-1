@@ -141,7 +141,7 @@ fn finish_negative<F>(
 where
     F: FnMut(&UdsEncodeFn<'_>) -> Result<(), UdsNrc>,
 {
-    if functional && matches!(nrc.raw(), 0x11 | 0x12 | 0x31 | 0x7e | 0x7f) {
+    if functional && nrc.suppress_for_functional() {
         return Ok(UdsServerOutcome::NegativeSuppressed(nrc));
     }
     send(&|out| {

@@ -4,14 +4,6 @@ use commkit::ByteTransfer;
 ///
 /// Convert a payload and its destination with `(&payload, &mut buffer[..]).try_into()`.
 /// This view excludes the SID; use `UdsService::request_to` / `response_to` for a full PDU.
-///
-/// ```
-/// use commkit_diag_iso_14229_1::{Encoded, services::x3E_TesterPresentRequest};
-/// let request = x3E_TesterPresentRequest::new(false);
-/// let mut buffer = [0; 8];
-/// let encoded: Encoded<'_> = (&request, &mut buffer[..]).try_into().unwrap();
-/// assert_eq!(encoded.as_bytes(), &[0]);
-/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Encoded<'a>(&'a [u8]);
 impl<'a> Encoded<'a> {

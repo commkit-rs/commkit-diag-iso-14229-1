@@ -5,6 +5,7 @@ use commkit_diag::DiagnosticChannel;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UdsIoError<E> {
     Transport(E),
+    LinkControl(commkit::LinkControlError),
     Encode(UdsNrc),
     InvalidMessageLength,
 }

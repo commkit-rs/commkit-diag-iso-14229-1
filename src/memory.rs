@@ -139,7 +139,7 @@ pub(crate) fn encode_fields(
 }
 
 pub(crate) const fn min_bytes(value: u64) -> u8 {
-    let bytes = (u64::BITS - value.leading_zeros()).div_ceil(8) as u8;
+    let bytes = value.bit_width().div_ceil(8) as u8;
     if bytes == 0 { 1 } else { bytes }
 }
 
@@ -208,7 +208,7 @@ impl LengthFormatIdentifier {
 
     pub const fn is_valid(self) -> bool {
         let len = self.max_number_of_block_length_len();
-        len != 0 && len <= MAX_FIELD_LEN
+        self.0 & 0x0f == 0 && len != 0 && len <= MAX_FIELD_LEN
     }
 }
 

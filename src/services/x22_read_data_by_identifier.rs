@@ -73,7 +73,7 @@ impl<'a> x22_ReadDataByIdentifierRequest<'a> {
         if buf.len() < len {
             return Err(UdsNrc::RESPONSE_TOO_LONG);
         }
-        for (chunk, did) in buf.chunks_exact_mut(DID_LEN).zip(dids) {
+        for (chunk, did) in buf.as_chunks_mut::<DID_LEN>().0.iter_mut().zip(dids) {
             chunk.copy_from_slice(&did.to_be_bytes());
         }
         Ok(len)
@@ -81,8 +81,11 @@ impl<'a> x22_ReadDataByIdentifierRequest<'a> {
 
     pub fn dids(&self) -> impl Iterator<Item = u16> + 'a {
         self.data
-            .chunks_exact(DID_LEN)
-            .map(|chunk| u16::from_be_bytes([chunk[0], chunk[1]]))
+            .as_chunks::<DID_LEN>()
+            .0
+            .iter()
+            .copied()
+            .map(u16::from_be_bytes)
     }
 
     pub const fn did_count(&self) -> usize {

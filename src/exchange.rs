@@ -37,6 +37,8 @@ pub struct UdsExchange<'c, 'r, S: UdsService, M> {
     last_poll: Instant,
 }
 
+pub type UdsKeepAlive<'c, M> = UdsExchange<'c, 'static, crate::services::x3E_TesterPresent, M>;
+
 impl UdsClient {
     /// Start a typed TesterPresent exchange when keep-alive is enabled and due.
     /// Poll the returned exchange normally, including TX completion and negative replies.
@@ -47,10 +49,7 @@ impl UdsClient {
         destination: &C::TxMetadata,
         expected: C::RxMetadata,
         tx: &mut [u8],
-    ) -> Result<
-        Option<UdsExchange<'c, 'static, crate::services::x3E_TesterPresent, C::RxMetadata>>,
-        UdsStartError<C::Error>,
-    > {
+    ) -> Result<Option<UdsKeepAlive<'c, C::RxMetadata>>, UdsStartError<C::Error>> {
         if self.is_busy() {
             return Err(UdsStartError::Busy);
         }
@@ -124,45 +123,21 @@ impl<S: UdsService, M: PartialEq> UdsExchange<'_, '_, S, M> {
         matches: impl FnOnce(&S::Request<'_>, &S::Response<'a>) -> bool,
     ) -> Option<UdsExchangeEvent<'a, S::Response<'a>, M, C::Error>> {
         use UdsExchangeEvent as Event;
-        if !self.client.is_busy() {
-            return None;
-        }
+        let tx = self.client.outstanding.as_mut()?;
         self.last_poll = now;
-        if self.client.awaiting_tx() {
-            match channel.poll_transmit(now) {
-                Ok(Some(at)) => {
-                    if self.client.request_tx_done(at).is_some() {
-                        return Some(Event::Complete(Err(ExchangeError::TimedOut)));
-                    }
-                }
-                Ok(None) => {}
-                Err(error) => {
-                    self.client.conclude(now);
-                    return Some(Event::Complete(Err(ExchangeError::Transport(error))));
-                }
-            }
-        }
-        if let Some(event) = self.client.timeout_event(now) {
-            return Some(Event::Complete(match event {
-                UdsClientEvent::NoResponseExpected { .. } => Ok(UdsResponse::NoResponseExpected),
-                _ => Err(ExchangeError::TimedOut),
-            }));
-        }
-        if self.client.awaiting_tx() {
-            return Some(Event::Waiting);
-        }
-        let message = match channel.poll_receive(rx) {
+        let message = match tx.poll_channel(now, self.client.config.p2_client, channel, rx) {
             Ok(Some(message)) => message,
             Ok(None) => return Some(Event::Waiting),
+            Err(ExchangeError::TimedOut) if tx.no_response_expected() => {
+                self.client.conclude(now);
+                return Some(Event::Complete(Ok(UdsResponse::NoResponseExpected)));
+            }
             Err(error) => {
                 self.client.conclude(now);
-                return Some(Event::Complete(Err(ExchangeError::Transport(error))));
+                return Some(Event::Complete(Err(error)));
             }
         };
-        let Some(pdu) = rx.get(..message.len) else {
-            self.client.conclude(now);
-            return Some(Event::Complete(Err(ExchangeError::InvalidResponse)));
-        };
+        let pdu = message.pdu;
         let envelope = classify_response(S::SID, pdu);
         if message.metadata != self.expected || matches!(envelope, ResponseEnvelope::Unmatched) {
             return Some(Event::Unmatched {

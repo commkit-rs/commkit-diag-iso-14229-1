@@ -4,21 +4,21 @@ version = 4
 
 [[package]]
 name = "commkit"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "fugit",
 ]
 
 [[package]]
 name = "commkit-diag"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "commkit",
 ]
 
 [[package]]
 name = "commkit-diag-iso-14229-1"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "commkit",
  "commkit-diag",

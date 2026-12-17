@@ -122,7 +122,9 @@ impl<'a> x2C_DynamicallyDefineDataIdentifierRequest<'a> {
         match self.definition_type() {
             Some(DefinitionType::DefineByIdentifier) => Some(
                 self.definition_record
-                    .chunks_exact(SourceDataDefinition::LEN)
+                    .as_chunks::<{ SourceDataDefinition::LEN }>()
+                    .0
+                    .iter()
                     .map(|chunk| SourceDataDefinition {
                         source_data_identifier: u16::from_be_bytes([chunk[0], chunk[1]]),
                         position_in_source_data_record: chunk[2],
@@ -174,7 +176,9 @@ impl<'a> x2C_DynamicallyDefineDataIdentifierRequest<'a> {
             buf,
         );
         for (chunk, definition) in buf[Self::MIN_LEN + DID_LEN..len]
-            .chunks_exact_mut(SourceDataDefinition::LEN)
+            .as_chunks_mut::<{ SourceDataDefinition::LEN }>()
+            .0
+            .iter_mut()
             .zip(definitions)
         {
             definition.encode(chunk)?;

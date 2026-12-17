@@ -18,12 +18,15 @@ pub mod services;
 pub use channel::{UdsIoError, UdsServerChannel};
 pub use client::{UdsClient, UdsClientConfig, UdsClientError, UdsClientEvent};
 pub use encoding::Encoded;
-pub use exchange::{UdsExchange, UdsExchangeEvent, UdsOutcome, UdsResponse, UdsStartError};
+pub use exchange::{
+    UdsExchange, UdsExchangeEvent, UdsKeepAlive, UdsOutcome, UdsResponse, UdsStartError,
+};
 pub use memory::{
     AddressAndLengthFormatIdentifier, DataFormatIdentifier, LengthFormatIdentifier,
     MaxNumberOfBlockLength, MemoryAddressAndSize,
 };
 pub use message::UdsMessage;
+pub use message::{ResponseEnvelope, classify_response};
 pub use nrc::UdsNrc;
 pub use server::{
     DispatchResult, HandlerResult, UdsRequestContext, UdsRequestHandler, UdsSendFn, UdsServer,

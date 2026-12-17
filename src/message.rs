@@ -1,30 +1,16 @@
 use commkit::{Message, MessageBuffer};
 
 use crate::nrc::UdsNrc;
-use crate::positive_response_sid;
 use crate::services::x7F_NegativeResponse;
 
-pub(crate) enum ResponseEnvelope<'a> {
-    Positive(&'a [u8]),
-    Negative(UdsNrc),
-    Unmatched,
-    Malformed,
-}
+pub type ResponseEnvelope<'a> = commkit_diag::ResponseEnvelope<'a, UdsNrc>;
 
-pub(crate) fn classify_response(sid: u8, pdu: &[u8]) -> ResponseEnvelope<'_> {
-    if pdu.starts_with(&[x7F_NegativeResponse::SID, sid]) {
-        return match x7F_NegativeResponse::try_from(&pdu[1..]) {
-            Ok(negative) => ResponseEnvelope::Negative(negative.nrc),
-            Err(_) => ResponseEnvelope::Malformed,
-        };
-    }
-    if let Some((&response_sid, payload)) = pdu.split_first()
-        && response_sid != x7F_NegativeResponse::SID
-        && response_sid == positive_response_sid(sid)
-    {
-        return ResponseEnvelope::Positive(payload);
-    }
-    ResponseEnvelope::Unmatched
+/// Classify a reply before checking service-specific positive-response echoes.
+pub fn classify_response(sid: u8, pdu: &[u8]) -> ResponseEnvelope<'_> {
+    commkit_diag::classify_response(sid, None, pdu, |payload| {
+        let n = x7F_NegativeResponse::try_from(payload).ok()?;
+        Some((None, n.nrc))
+    })
 }
 
 pub struct UdsMessage<M: Message> {
@@ -45,16 +31,7 @@ impl<M: Message> UdsMessage<M> {
     where
         M: MessageBuffer,
     {
-        let len = payload
-            .len()
-            .checked_add(1)
-            .ok_or(UdsNrc::RESPONSE_TOO_LONG)?;
-        if inner.capacity() < len {
-            return Err(UdsNrc::RESPONSE_TOO_LONG);
-        }
-        inner.storage_mut()[0] = sid;
-        inner.storage_mut()[1..len].copy_from_slice(payload);
-        inner.set_len(len).map_err(|_| UdsNrc::RESPONSE_TOO_LONG)?;
+        commkit_diag::write_message(&mut inner, sid, payload).ok_or(UdsNrc::RESPONSE_TOO_LONG)?;
         Ok(Self { inner })
     }
 

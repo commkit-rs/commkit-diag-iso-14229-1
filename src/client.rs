@@ -3,7 +3,7 @@ use crate::message::{ResponseEnvelope, classify_response};
 use crate::services::{x3E_TesterPresent, x3E_TesterPresentRequest};
 use crate::{UdsNrc, UdsService, UdsServiceRequest};
 use commkit::{Duration, Instant};
-use commkit_diag::Deadline;
+use commkit_diag::{Deadline, Phase, Transaction};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UdsClientConfig {
@@ -38,17 +38,9 @@ pub enum UdsClientEvent<'a> {
     InvalidResponse { request_sid: u8 },
     Timeout { request_sid: u8 },
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct OutstandingRequest {
-    request_sid: u8,
-    deadline: Deadline<Instant>,
-    awaiting_tx: bool,
-    suppressed: bool,
-    response_pending: bool,
-}
 pub struct UdsClient {
     pub config: UdsClientConfig,
-    outstanding: Option<OutstandingRequest>,
+    pub(crate) outstanding: Option<Transaction>,
     keep_alive: bool,
     s3_deadline: Option<Deadline<Instant>>,
 }
@@ -108,16 +100,17 @@ impl UdsClient {
     }
     pub(crate) fn begin(&mut self, now: Instant, sid: u8, suppressed: bool) {
         self.s3_deadline = None;
-        self.outstanding = Some(OutstandingRequest {
-            request_sid: sid,
-            deadline: Deadline::after(now, self.config.tx_timeout),
-            awaiting_tx: true,
+        self.outstanding = Some(Transaction::new(
+            sid,
+            (),
             suppressed,
-            response_pending: false,
-        });
+            now,
+            self.config.tx_timeout,
+        ));
     }
-    pub(crate) fn awaiting_tx(&self) -> bool {
-        self.outstanding.is_some_and(|r| r.awaiting_tx)
+    fn awaiting_tx(&self) -> bool {
+        self.outstanding
+            .is_some_and(|r| r.phase() == Phase::Transmitting)
     }
     /// Returns a terminal timeout if the completion arrived after the TX deadline.
     pub fn request_tx_done(&mut self, at: Instant) -> Option<UdsClientEvent<'static>> {
@@ -128,28 +121,25 @@ impl UdsClient {
             return Some(event);
         }
         if let Some(request) = self.outstanding.as_mut() {
-            request.awaiting_tx = false;
-            request.deadline = Deadline::after(at, self.config.p2_client);
+            request.transmitted(at, self.config.p2_client);
         }
         None
     }
-    pub(crate) fn timeout_event(&mut self, now: Instant) -> Option<UdsClientEvent<'static>> {
+    fn timeout_event(&mut self, now: Instant) -> Option<UdsClientEvent<'static>> {
         let request = self.outstanding?;
-        if !request.deadline.elapsed(now) {
+        if !request.expired(now) {
             return None;
         }
         self.conclude(now);
-        Some(
-            if !request.awaiting_tx && request.suppressed && !request.response_pending {
-                UdsClientEvent::NoResponseExpected {
-                    request_sid: request.request_sid,
-                }
-            } else {
-                UdsClientEvent::Timeout {
-                    request_sid: request.request_sid,
-                }
-            },
-        )
+        Some(if request.no_response_expected() {
+            UdsClientEvent::NoResponseExpected {
+                request_sid: request.request_sid,
+            }
+        } else {
+            UdsClientEvent::Timeout {
+                request_sid: request.request_sid,
+            }
+        })
     }
     pub fn handle_response<'a>(&mut self, now: Instant, response: &'a [u8]) -> UdsClientEvent<'a> {
         if let Some(event) = self.timeout_event(now) {
@@ -158,7 +148,7 @@ impl UdsClient {
         let Some(request) = self.outstanding else {
             return UdsClientEvent::Ignored;
         };
-        if request.awaiting_tx {
+        if request.phase() == Phase::Transmitting {
             return UdsClientEvent::Ignored;
         }
         self.handle_envelope(
@@ -176,8 +166,7 @@ impl UdsClient {
         match envelope {
             ResponseEnvelope::Negative(nrc) if nrc.is_response_pending() => {
                 if let Some(request) = self.outstanding.as_mut() {
-                    request.response_pending = true;
-                    request.deadline = Deadline::after(now, self.config.p2_star_client);
+                    request.pending(now, self.config.p2_star_client);
                 }
                 UdsClientEvent::ResponsePending { request_sid: sid }
             }

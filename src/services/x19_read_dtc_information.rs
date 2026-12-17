@@ -869,7 +869,9 @@ impl UdsService for x19_ReadDtcInformation {
             ) => {
                 !records.is_empty()
                     && records
-                        .chunks_exact(DtcAndSeverity::LEN)
+                        .as_chunks::<{ DtcAndSeverity::LEN }>()
+                        .0
+                        .iter()
                         .all(|record| DtcAndSeverity::decode(record).dtc == dtc)
             }
             (
@@ -1433,7 +1435,7 @@ pub struct x19_RecordWriter<'b> {
     buf: &'b mut [u8],
     len: usize,
     identifier_count_at: Option<usize>,
-    identifier_count: usize,
+    identifier_count: u8,
 }
 
 impl<'b> x19_RecordWriter<'b> {
@@ -1448,7 +1450,7 @@ impl<'b> x19_RecordWriter<'b> {
 
     pub fn push<T: DtcRecord>(&mut self, record: T) -> Result<(), UdsNrc> {
         check_dtc(record.dtc())?;
-        record.encode(self.reserve(T::LEN)?);
+        record.encode(self.reserve_record(T::LEN)?);
         self.identifier_count_at = None;
         Ok(())
     }
@@ -1458,7 +1460,7 @@ impl<'b> x19_RecordWriter<'b> {
         dtc_ext_data_record_number: u8,
         data: &[u8],
     ) -> Result<(), UdsNrc> {
-        let out = self.reserve(1 + data.len())?;
+        let out = self.reserve_record(1 + data.len())?;
         out[0] = dtc_ext_data_record_number;
         out[1..].copy_from_slice(data);
         self.identifier_count_at = None;
@@ -1471,7 +1473,7 @@ impl<'b> x19_RecordWriter<'b> {
         data: &[u8],
     ) -> Result<(), UdsNrc> {
         check_dtc(dtc_and_status.dtc)?;
-        let out = self.reserve(DtcAndStatus::LEN + data.len())?;
+        let out = self.reserve_record(DtcAndStatus::LEN + data.len())?;
         dtc_and_status.encode(out);
         out[DtcAndStatus::LEN..].copy_from_slice(data);
         self.identifier_count_at = None;
@@ -1479,7 +1481,7 @@ impl<'b> x19_RecordWriter<'b> {
     }
 
     pub fn begin_snapshot_record(&mut self, dtc_snapshot_record_number: u8) -> Result<(), UdsNrc> {
-        let out = self.reserve(2)?;
+        let out = self.reserve_record(2)?;
         out[0] = dtc_snapshot_record_number;
         out[1] = 0;
         self.begin_identifiers();
@@ -1492,7 +1494,7 @@ impl<'b> x19_RecordWriter<'b> {
         dtc_and_status: DtcAndStatus,
     ) -> Result<(), UdsNrc> {
         check_dtc(dtc_and_status.dtc)?;
-        let out = self.reserve(1 + DtcAndStatus::LEN + 1)?;
+        let out = self.reserve_record(1 + DtcAndStatus::LEN + 1)?;
         out[0] = dtc_stored_data_record_number;
         dtc_and_status.encode(&mut out[1..]);
         out[1 + DtcAndStatus::LEN] = 0;
@@ -1504,11 +1506,15 @@ impl<'b> x19_RecordWriter<'b> {
         let count_at = self
             .identifier_count_at
             .ok_or(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT)?;
+        let next = self
+            .identifier_count
+            .checked_add(1)
+            .ok_or(UdsNrc::RESPONSE_TOO_LONG)?;
         let out = self.reserve(DID_LEN + data.len())?;
         out[..DID_LEN].copy_from_slice(&data_identifier.to_be_bytes());
         out[DID_LEN..].copy_from_slice(data);
-        self.identifier_count += 1;
-        self.buf[count_at] = u8::try_from(self.identifier_count).unwrap_or(0);
+        self.identifier_count = next;
+        self.buf[count_at] = next;
         Ok(())
     }
 
@@ -1523,6 +1529,14 @@ impl<'b> x19_RecordWriter<'b> {
     pub fn finish(self) -> &'b [u8] {
         let buf: &'b [u8] = self.buf;
         &buf[..self.len]
+    }
+
+    fn reserve_record(&mut self, n: usize) -> Result<&mut [u8], UdsNrc> {
+        // Zero consumes the rest of the payload, so it can only end a response.
+        if self.identifier_count_at.is_some() && self.identifier_count == 0 {
+            return Err(UdsNrc::INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT);
+        }
+        self.reserve(n)
     }
 
     fn begin_identifiers(&mut self) {

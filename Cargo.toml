@@ -1,7 +1,8 @@
 [package]
 name = "commkit-diag-iso-14229-1"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
+rust-version = "1.97"
 license = "MIT"
 description = "UDS (ISO 14229-1) diagnostic services layer for commkit"
 repository = "https://github.com/commkit-rs/commkit-diag-iso-14229-1"

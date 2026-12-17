@@ -1,6 +1,6 @@
 [package]
 name = "commkit-diag-iso-14229-1"
-version = "0.2.1"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.97"
 license = "MIT"
@@ -12,5 +12,5 @@ categories = ["embedded", "no-std", "network-programming"]
 keywords = ["uds", "iso14229", "automotive", "diagnostics", "embedded"]
 
 [dependencies]
-commkit = { path = "../commkit", version = "0.2.0" }
-commkit-diag = { path = "../commkit-diag", version = "0.2.0" }
+commkit = { path = "../commkit", version = "0.3.0" }
+commkit-diag = { path = "../commkit-diag", version = "0.3.0" }
